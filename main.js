@@ -79,7 +79,7 @@ function initTypewriter() {
   const cursor = document.getElementById('cursor')
   if (!line || !cursor) return
 
-  const text = 'JieMoo.dev — 个人博客 · 网页小游戏'
+  const text = 'JieMoo.dev — 个人博客 · 网页解密游戏'
   let i = 0
 
   setTimeout(() => {
