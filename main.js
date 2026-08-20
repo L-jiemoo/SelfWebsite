@@ -280,6 +280,7 @@ function initEasterEgg() {
   let count = 0
   let last = 0
   let hint = null
+  let timer = null
 
   function showHint(n) {
     if (n <= 0) {
@@ -310,11 +311,18 @@ function initEasterEgg() {
     e.preventDefault()
     window.scrollTo({ top: 0, behavior: 'smooth' })
     const now = Date.now()
-    if (now - last > 2000) count = 0
+    if (now - last > 1300) count = 0
     last = now
     count++
     showHint(count)
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      // 超过 1.3s 未连续点击:计数清零,提示消失
+      count = 0
+      if (hint) hint.style.opacity = '0'
+    }, 1300)
     if (count >= 10) {
+      clearTimeout(timer)
       count = 0
       clearHint()
       launchEgg(reduce)
