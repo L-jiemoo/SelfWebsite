@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>404 · JieMoo.dev</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #06080f;
+        --bg-2: #0a0f1e;
+        --text: #e8eefc;
+        --muted: #9aa7c4;
+        --accent: #63f2d3;
+        --violet: #9a8cff;
+        --amber: #ffb547;
+        --line: rgba(130, 150, 210, 0.22);
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", "Microsoft YaHei", sans-serif;
+      }
+
+      body {
+        position: relative;
+        overflow-x: hidden;
+        background:
+          radial-gradient(60% 50% at 15% 0%, rgba(99, 242, 211, 0.08), transparent 60%),
+          radial-gradient(55% 50% at 90% 100%, rgba(154, 140, 255, 0.08), transparent 60%),
+          var(--bg);
+      }
+
+      /* 网格背景,呼应主站画布 */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(130, 150, 210, 0.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(130, 150, 210, 0.05) 1px, transparent 1px);
+        background-size: 56px 56px;
+        z-index: 0;
+      }
+
+      .wrap {
+        position: relative;
+        z-index: 1;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 64px 24px 48px;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+
+      /* ---------- 404 大字 ---------- */
+      .glitch {
+        font-family: "Chakra Petch", sans-serif;
+        font-weight: 700;
+        font-size: clamp(88px, 22vw, 176px);
+        line-height: 1;
+        margin: 0;
+        letter-spacing: 0.02em;
+        color: var(--text);
+        text-shadow: 0 0 24px rgba(99, 242, 211, 0.35);
+        animation: flicker 6s linear infinite;
+      }
+      .glitch .a404 { color: var(--accent); text-shadow: 0 0 32px rgba(99, 242, 211, 0.6); }
+
+      @keyframes flicker {
+        0%, 100% { opacity: 1; }
+        92% { opacity: 1; }
+        93% { opacity: 0.7; }
+        94% { opacity: 1; }
+        97% { opacity: 0.85; }
+        98% { opacity: 1; }
+      }
+
+      .subtitle {
+        font-size: 18px;
+        color: var(--muted);
+        margin: 14px 0 0;
+      }
+      .subtitle strong { color: var(--text); font-weight: 600; }
+
+      .home-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 18px;
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: 600;
+        border: 1px solid rgba(99, 242, 211, 0.35);
+        padding: 9px 18px;
+        border-radius: 999px;
+        width: fit-content;
+        transition: background 0.18s ease, border-color 0.18s ease;
+      }
+      .home-link:hover {
+        background: rgba(99, 242, 211, 0.08);
+        border-color: var(--accent);
+      }
+
+      /* ---------- 终端 ---------- */
+      .term {
+        margin-top: 40px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        background: rgba(6, 10, 20, 0.75);
+        backdrop-filter: blur(6px);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      }
+      .term-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+      .dot.r { background: #ff5f57; }
+      .dot.y { background: #ffbd2e; }
+      .dot.g { background: #28c840; }
+      .term-title {
+        margin-left: 8px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 12px;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+
+      .term-body {
+        padding: 18px 20px 22px;
+        font-family: "JetBrains Mono", "Microsoft YaHei", monospace;
+        font-size: 13.5px;
+        line-height: 1.75;
+        min-height: 220px;
+      }
+      #term-out { white-space: pre-wrap; word-break: break-word; }
+      #term-out .out { color: var(--muted); }
+      #term-out .out.acc { color: var(--accent); }
+      #term-out .out.warn { color: var(--amber); }
+      #term-out .out.dim { color: rgba(154, 167, 196, 0.75); }
+
+      .term-line {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .prompt {
+        color: var(--accent);
+        font-weight: 500;
+        white-space: nowrap;
+        user-select: none;
+      }
+      #cmd {
+        flex: 1;
+        min-width: 0;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text);
+        font-family: inherit;
+        font-size: inherit;
+        caret-color: var(--accent);
+        padding: 0;
+      }
+      #cmd::placeholder { color: rgba(154, 167, 196, 0.4); }
+
+      .hint {
+        margin-top: 12px;
+        font-size: 12.5px;
+        color: rgba(154, 167, 196, 0.7);
+        font-family: "JetBrains Mono", monospace;
+        letter-spacing: 0.03em;
+      }
+      .hint b { color: var(--accent); font-weight: 500; }
+
+      .footer {
+        margin-top: auto;
+        padding-top: 48px;
+        text-align: center;
+        font-size: 12.5px;
+        color: rgba(154, 167, 196, 0.6);
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      @media (max-width: 480px) {
+        .wrap { padding-top: 40px; }
+        .term-body { padding: 14px 14px 18px; font-size: 12.5px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <p class="glitch">4<span class="a404">0</span>4</p>
+        <p class="subtitle">页面不存在,或已被移动。<br />你似乎来到了 <strong>不该来的地方</strong>。</p>
+        <a class="home-link" href="/">返回首页<span class="arr">→</span></a>
+      </header>
+
+      <div class="term" id="term">
+        <div class="term-bar">
+          <span class="dot r"></span>
+          <span class="dot y"></span>
+          <span class="dot g"></span>
+          <span class="term-title">越权访问终端 v0.1 — session: guest</span>
+        </div>
+        <div class="term-body">
+          <div id="term-out"></div>
+          <div class="term-line">
+            <span class="prompt">guest@JieMoo:~$</span>
+            <input id="cmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="输入命令" aria-label="终端命令输入" />
+          </div>
+        </div>
+      </div>
+      <p class="hint">提示:点击终端开始输入。<b>ls</b> / <b>cat note.txt</b> / <b>help</b> / <b>home</b></p>
+
+      <footer class="footer">© 2026 JieMoo.dev · 越权访问已记录</footer>
+    </div>
+
+    <script>
+      const out = document.getElementById('term-out')
+      const cmd = document.getElementById('cmd')
+      const term = document.getElementById('term')
+
+      function line(text, cls) {
+        const div = document.createElement('div')
+        div.className = 'out' + (cls ? ' ' + cls : '')
+        div.textContent = text
+        out.appendChild(div)
+        out.scrollTop = out.scrollHeight
+        return div
+      }
+
+      const boot = [
+        ['检测到异常访问记录……', 'warn'],
+        ['目标路径不存在,已重定向到隔离区。', 'dim'],
+        ['你进来了。没人告诉你该来这里。', null],
+        ['输入 help 查看可用命令。', 'acc'],
+        ['', null],
+      ]
+      boot.forEach((b, i) => setTimeout(() => line(b[0], b[1]), 260 + i * 320))
+
+      const files = {
+        'note.txt': [
+          '读取 note.txt ……',
+          '',
+          '一张泛黄的便签,边缘有被水渍浸过的痕迹:',
+          '',
+          '「如果你能读到这里,说明你走错了路。',
+          '  但迷路的人,往往最先发现真相。',
+          '  走廊尽头的摄像头,还在看着你呢。」',
+        ],
+        '.secret': [
+          '读取 .secret ……',
+          '',
+          '「口令:归返之礼。',
+          '  午夜二十二点四十七分,贴吧会有一条新消息。',
+          '  记住——别轻易相信自己的眼睛。」',
+        ],
+      }
+
+      const helpText = [
+        '可用命令:',
+        '  ls                列出当前目录',
+        '  cat &lt;file&gt;       读取文件内容',
+        '  whoami            我是谁?',
+        '  clear             清空屏幕',
+        '  home / exit       返回首页',
+      ]
+
+      function run(raw) {
+        const input = raw.trim()
+        line('guest@JieMoo:~$ ' + (input || ' '), 'acc')
+        if (!input) return
+        const [cmd0, arg] = input.split(/\s+/, 2)
+
+        switch (cmd0) {
+          case 'ls':
+            line('note.txt    .secret    .access_log    backdoor/', null)
+            break
+          case 'cat':
+            if (arg && files[arg]) files[arg].forEach(t => line(t, arg[0] === '.' ? 'warn' : null))
+            else if (arg) line('cat: ' + arg + ': 没有这个文件。', 'warn')
+            else line('用法: cat &lt;file&gt;', 'warn')
+            break
+          case 'whoami':
+            line('你是一个好奇心过重的访客。', 'acc')
+            break
+          case 'help':
+            helpText.forEach(t => line(t, t.startsWith('  ') ? 'dim' : 'acc'))
+            break
+          case 'clear':
+            out.innerHTML = ''
+            break
+          case 'home':
+          case 'exit':
+            line('正在返回 JieMoo.dev ……', 'acc')
+            setTimeout(() => { location.href = '/' }, 600)
+            break
+          case 'sudo':
+            line('想都别想。你是客人,不是管理员。', 'warn')
+            break
+          default:
+            line('command not found: ' + cmd0 + ' — 试试 help。', 'warn')
+        }
+      }
+
+      cmd.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          run(cmd.value)
+          cmd.value = ''
+        }
+        e.stopPropagation()
+      })
+      term.addEventListener('click', () => cmd.focus())
+    </script>
+  </body>
+</html>
