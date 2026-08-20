@@ -123,21 +123,25 @@ function easeOutCubic(t) {
   return 1 - Math.pow(1 - t, 3)
 }
 
-/* 把「JieMoo」文字渲染到离屏画布,采样出粒子目标点 */
+/* 把「JieMoo」文字渲染到离屏画布,采样出粒子目标点。
+   字号会按实际文字宽度缩放,确保任何屏幕宽度下文字都完整落在画布内。 */
 function sampleTextTargets(W, H) {
   const tmp = document.createElement('canvas')
   tmp.width = W
   tmp.height = H
   const tctx = tmp.getContext('2d')
-  const size = Math.min(W * 0.72, H * 0.5)
+  const text = 'JieMoo'
+  let size = Math.min(W * 0.8, H * 0.55)
+  tctx.font = `700 ${size}px "Chakra Petch", sans-serif`
+  size = Math.min(size, (size * W * 0.92) / tctx.measureText(text).width)
+  tctx.font = `700 ${size}px "Chakra Petch", sans-serif`
   tctx.fillStyle = '#fff'
-  tctx.font = `700 ${size}px "Chakra Petch", "Microsoft YaHei", sans-serif`
   tctx.textAlign = 'center'
   tctx.textBaseline = 'middle'
-  tctx.fillText('JieMoo', W / 2, H * 0.5)
+  tctx.fillText(text, W / 2, H * 0.5)
 
   const data = tctx.getImageData(0, 0, W, H).data
-  const stride = Math.max(4, Math.round(Math.sqrt((W * H) / 140000)))
+  const stride = Math.max(2, Math.round(Math.sqrt((W * H) / 120000)))
   const pts = []
   for (let y = 0; y < H; y += stride) {
     for (let x = 0; x < W; x += stride) {
