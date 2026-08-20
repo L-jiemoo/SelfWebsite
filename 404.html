@@ -281,6 +281,40 @@
           '  密码:coffee_makes_it_work',
           '  用途:暂时未知。」',
         ],
+        '.access_log': [
+          '读取 .access_log ……',
+          '',
+          '  IP 地址            时间        访问路径',
+          '  -----------------  ----------  ----------------------',
+          '  127.0.0.1          22:47:31    /index.html',
+          '  10.0.0.7           23:00:12    /games',
+          '  192.168.1.66       00:00:00    /????',
+          '  ????.??.??.?       ??:??:??    <你正在看的这一行>',
+          '',
+          '记录还在增长。你这次的访问,也会被写进去。',
+        ],
+      }
+
+      const backdoor = {
+        'backdoor/': [
+          'key.bin           master_key.txt',
+        ],
+        'backdoor/key.bin': [
+          '读取 backdoor/key.bin ……(二进制)',
+          '',
+          '  4a 69 65 4d 6f 6f 20 69 73 20 77 61 74 63 68 69 6e 67 2e 2e 2e',
+          '  ░▒▓█▓▒░   ░▒▓█▓▒░',
+          '',
+          '其余部分无法解码。',
+        ],
+        'backdoor/master_key.txt': [
+          '读取 backdoor/master_key.txt ……',
+          '',
+          '「后门已就位。',
+          '  这个目录不应该存在,但它就是在这里。',
+          '  放心,你没什么好担心的——',
+          '  这里什么都没有,除了……你。」',
+        ],
       }
 
       const helpText = [
@@ -300,10 +334,13 @@
 
         switch (cmd0) {
           case 'ls':
-            line('note.txt    .secret    .access_log    backdoor/', null)
+            if (arg === 'backdoor/' || arg === 'backdoor') line('key.bin           master_key.txt', null)
+            else line('note.txt    .secret    .access_log    backdoor/', null)
             break
           case 'cat':
             if (arg && files[arg]) files[arg].forEach(t => line(t, arg[0] === '.' ? 'warn' : null))
+            else if (arg === 'backdoor/' || arg === 'backdoor') line('cat: ' + arg + ': 是一个目录。', 'warn')
+            else if (arg && backdoor[arg]) backdoor[arg].forEach(t => line(t, arg.includes('key.bin') ? 'dim' : 'warn'))
             else if (arg) line('cat: ' + arg + ': 没有这个文件。', 'warn')
             else line('用法: cat &lt;file&gt;', 'warn')
             break
