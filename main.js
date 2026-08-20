@@ -330,7 +330,49 @@ function initEasterEgg() {
   })
 }
 
+/* ---------- 博客预览:首页渲染最新 3 篇 ---------- */
+function initBlogPreview() {
+  const list = document.getElementById('blog-preview')
+  if (!list) return
+  const esc = (s) =>
+    String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const empty = (msg) =>
+    `<p style="grid-column:1/-1;text-align:center;color:var(--muted);font-family:var(--font-mono);font-size:14px;padding:40px 0">${msg}</p>`
+
+  fetch('blog/posts.json')
+    .then((res) => {
+      if (!res.ok) throw new Error('HTTP ' + res.status)
+      return res.json()
+    })
+    .then((posts) => {
+      const sorted = posts.slice().sort((a, b) => b.date.localeCompare(a.date))
+      if (!sorted.length) {
+        list.innerHTML = empty('还没有文章,敬请期待。')
+        return
+      }
+      list.innerHTML = sorted
+        .slice(0, 3)
+        .map(
+          (p) => `
+            <a class="post-card" href="${esc(p.url)}">
+              <div class="post-meta">
+                <span class="post-tag">${esc(p.tag)}</span>
+                <span class="post-date">${esc(p.date)}</span>
+              </div>
+              <h3 class="post-title">${esc(p.title)}</h3>
+              <p class="post-excerpt">${esc(p.desc)}</p>
+              <span class="post-more">阅读全文<span class="btn-arrow">→</span></span>
+            </a>`
+        )
+        .join('')
+    })
+    .catch(() => {
+      list.innerHTML = empty('文章列表加载失败。')
+    })
+}
+
 initStarfield()
 initTypewriter()
 initNav()
 initEasterEgg()
+initBlogPreview()

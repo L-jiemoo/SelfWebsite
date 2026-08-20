@@ -21,6 +21,19 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
+    <style>
+      /* 首页博客区块:预览卡片下方的「查看全部」入口 */
+      .blog-cta {
+        margin-top: 40px;
+        text-align: center;
+      }
+      #blog-preview:empty::after {
+        content: '正在加载……';
+        font-family: var(--font-mono);
+        font-size: 14px;
+        color: var(--muted);
+      }
+    </style>
     <title>JieMoo.dev · 个人博客网站</title>
     <!-- Cloudflare Web Analytics -->
     <script
@@ -41,7 +54,7 @@
         <nav class="nav-links" id="nav-links" aria-label="主导航">
           <a href="#top">首页</a>
           <a href="#games">游戏</a>
-          <a href="#blog">博客</a>
+          <a href="/blog/">博客</a>
           <a href="#about">关于</a>
           <a class="nav-cta" href="#games-cards">开始游玩</a>
         </nav>
@@ -160,24 +173,10 @@
           <p class="section-desc">开发日志、踩坑记录,以及偶尔的碎碎念。</p>
         </div>
 
-        <div class="blog-list">
-          <!-- 博客空位 01–03,以后有了文章再替换成 .post-card -->
-          <div class="slot" aria-label="博客空位 01">
-            <span class="slot-plus" aria-hidden="true">+</span>
-            <p class="slot-title">博客空位 01</p>
-            <p class="slot-desc">待添加</p>
-          </div>
-          <div class="slot" aria-label="博客空位 02">
-            <span class="slot-plus" aria-hidden="true">+</span>
-            <p class="slot-title">博客空位 02</p>
-            <p class="slot-desc">待添加</p>
-          </div>
-          <div class="slot" aria-label="博客空位 03">
-            <span class="slot-plus" aria-hidden="true">+</span>
-            <p class="slot-title">博客空位 03</p>
-            <p class="slot-desc">待添加</p>
-          </div>
-        </div>
+        <div class="blog-list" id="blog-preview" aria-live="polite"></div>
+        <p class="blog-cta">
+          <a class="btn btn-ghost" href="/blog/">查看全部文章<span class="btn-arrow">→</span></a>
+        </p>
       </section>
     </main>
 
