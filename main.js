@@ -269,19 +269,50 @@ function launchEgg(reduce) {
 function initEasterEgg() {
   const logo = document.querySelector('.nav-logo')
   if (!logo) return
+  // 移动端去掉双击缩放延迟,防止吞掉连点
+  logo.style.touchAction = 'manipulation'
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   let count = 0
   let last = 0
+  let hint = null
+
+  function showHint(n) {
+    if (n <= 0) {
+      if (hint) hint.style.opacity = '0'
+      return
+    }
+    if (!hint) {
+      hint = document.createElement('div')
+      hint.style.cssText =
+        'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9998;' +
+        'font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:0.2em;' +
+        'color:#63f2d3;background:rgba(6,10,20,0.75);border:1px solid rgba(99,242,211,0.3);' +
+        'padding:6px 14px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity 0.3s ease;'
+      document.body.appendChild(hint)
+    }
+    hint.textContent = `TAP ${n}/10`
+    hint.style.opacity = '1'
+  }
+
+  function clearHint() {
+    if (hint) {
+      hint.remove()
+      hint = null
+    }
+  }
 
   logo.addEventListener('click', (e) => {
+    e.preventDefault()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
     const now = Date.now()
-    if (now - last > 1200) count = 0
+    if (now - last > 2000) count = 0
     last = now
     count++
+    showHint(count)
     if (count >= 10) {
       count = 0
-      e.preventDefault()
+      clearHint()
       launchEgg(reduce)
     }
   })
