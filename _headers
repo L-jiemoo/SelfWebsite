@@ -1,0 +1,13 @@
+# 让 HTML / JS / CSS 每次都向服务器校验更新,
+# 避免更新后手机浏览器还展示旧版本
+/*
+  X-Content-Type-Options: nosniff
+
+/index.html
+  Cache-Control: no-cache
+
+/*.js
+  Cache-Control: no-cache
+
+/*.css
+  Cache-Control: no-cache
