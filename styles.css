@@ -603,71 +603,6 @@ img, canvas {
   color: var(--muted);
 }
 
-/* ============ 博客 ============ */
-.blog-list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-}
-
-.post-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  transition: transform 0.22s ease, border-color 0.22s ease;
-}
-
-.post-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--line-strong);
-}
-
-.post-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.post-tag {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--accent-2);
-}
-
-.post-date {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.post-title {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 17px;
-  line-height: 1.35;
-}
-
-.post-excerpt {
-  font-size: 14px;
-  color: var(--muted);
-  flex: 1;
-}
-
-.post-more {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-}
-
 /* ============ 页脚 ============ */
 .footer {
   border-top: 1px solid var(--line);
@@ -819,8 +754,7 @@ img, canvas {
 
 /* ============ 响应式 ============ */
 @media (max-width: 900px) {
-  .games-grid,
-  .blog-list {
+  .games-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -871,8 +805,7 @@ img, canvas {
 }
 
 @media (max-width: 620px) {
-  .games-grid,
-  .blog-list {
+  .games-grid {
     grid-template-columns: 1fr;
   }
 
@@ -913,7 +846,6 @@ img, canvas {
   }
 
   .game-card,
-  .post-card,
   .btn,
   .btn-arrow {
     transition: none;
