@@ -30,6 +30,11 @@
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
   body {
     min-height: 100vh;
     display: flex;
@@ -80,22 +85,39 @@
     gap: 24px;
   }
   .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-family: var(--font-mono);
     font-size: 15px;
     font-weight: 700;
     letter-spacing: -0.02em;
+    color: var(--text);
+    transition: color 0.18s ease;
   }
-  .nav-logo-mark { color: var(--accent); }
+  .nav-logo-mark {
+    color: var(--accent);
+    text-shadow: 0 0 14px rgba(99, 242, 211, 0.45);
+  }
+  .nav-logo:hover { color: #ffffff; }
   .nav-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     font-family: var(--font-mono);
     font-size: 13px;
     color: var(--muted);
     border: 1px solid var(--line-strong);
     border-radius: 999px;
     padding: 7px 15px;
-    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
   }
-  .nav-back:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+  .nav-back:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    box-shadow: 0 0 20px rgba(99, 242, 211, 0.18);
+  }
 
   /* ---------- 舞台 ---------- */
   .stage {
@@ -571,6 +593,8 @@
 
   // ---------- 钉子（障碍物）布局 ----------
   // 使用交错排列的钉子阵，模拟真实弹珠机
+  // 每颗钉子固定一个色相,被撞到时点亮成该颜色(交错铺开,整盘动起来更花)
+  const PEG_COLORS = ['#63f2d3', '#5ec8ff', '#9a8cff', '#ff7ad9', '#ffb547'];
   const pegs = [];
   const pegRadius = 3.5;
   const playLeft = 30;
@@ -613,6 +637,8 @@
     [188, 324].forEach(gy => pegs.push({ x: playRight - 4, y: gy, r: pegRadius, hit: 0 }));
     // ② 底部散布排：落洞前最后一道打散，削弱边缘洞偏好（两端同样贴墙）
     for (let x = playLeft + 4; x <= playRight - 4; x += 28) pegs.push({ x, y: 462, r: pegRadius, hit: 0 });
+    // 分配固定色相(纯视觉,不影响物理)
+    pegs.forEach((p, i) => { p.color = PEG_COLORS[i % PEG_COLORS.length]; });
   }
   buildPegs(LAYOUT_VARIANTS[0]);
 
@@ -1155,8 +1181,8 @@
       updateHUD();
     }
 
-    // 钉子闪烁衰减
-    for (const p of pegs) if (p.hit > 0) p.hit *= 0.85;
+    // 钉子闪烁衰减（放慢一点,连续碰撞时多颗彩色钉子能同时亮着）
+    for (const p of pegs) if (p.hit > 0) p.hit *= 0.92;
     for (const h of holes) if (h.flash > 0) h.flash *= 0.9;
 
     draw();
@@ -1287,23 +1313,33 @@
       ctx.fill();
     }
 
-    // 钉子（暗色节点，碰撞时高亮——像命中断点）
+    // 钉子（暗色节点，碰撞时按撞击力度点亮成不同颜色——像命中断点）
     for (const p of pegs) {
       const bright = p.hit > 0.05;
+      const col = p.color || '#63f2d3';
+      if (bright) {
+        // 冲击波:随 hit 衰减向外扩散
+        const rgb = hexToRgb(col);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r + 1 + (1 - p.hit) * 13, 0, Math.PI*2);
+        ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${p.hit * 0.5})`;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
       if (bright) {
         ctx.save();
-        ctx.shadowColor = '#63f2d3';
-        ctx.shadowBlur = 10;
-        ctx.fillStyle = '#63f2d3';
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = col;
         ctx.fill();
         ctx.restore();
       } else {
         ctx.fillStyle = '#39415c';
         ctx.fill();
       }
-      ctx.strokeStyle = bright ? '#a8fbe9' : '#4a5470';
+      ctx.strokeStyle = bright ? 'rgba(255,255,255,0.75)' : '#4a5470';
       ctx.lineWidth = 1;
       ctx.stroke();
       // 高光
