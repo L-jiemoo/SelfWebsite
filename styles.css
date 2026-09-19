@@ -188,47 +188,6 @@ img, canvas {
 .nav-burger.is-open span:nth-child(2) { opacity: 0; }
 .nav-burger.is-open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
 
-/* 导航右侧:链接 + 小游戏入口 + 汉堡菜单(移动端) */
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.nav-game {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  color: var(--muted);
-  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
-}
-
-.nav-game svg {
-  transition: filter 0.18s ease;
-}
-
-.nav-game-ball {
-  transition: transform 0.18s ease;
-}
-
-.nav-game:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--accent-dim);
-}
-
-.nav-game:hover svg {
-  filter: drop-shadow(0 0 7px rgba(99, 242, 211, 0.55));
-}
-
-.nav-game:hover .nav-game-ball {
-  transform: translateY(2.5px);
-}
-
 /* ============ Hero ============ */
 .hero {
   position: relative;
@@ -888,10 +847,7 @@ img, canvas {
 
   .game-card,
   .btn,
-  .btn-arrow,
-  .nav-game,
-  .nav-game svg,
-  .nav-game-ball {
+  .btn-arrow {
     transition: none;
   }
 }

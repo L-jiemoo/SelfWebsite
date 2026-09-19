@@ -330,7 +330,217 @@ function initEasterEgg() {
   })
 }
 
+/* ---------- 彩蛋:连点页面背景 5 次 → 五颗粒子连成弹珠机入口 ---------- */
+function initPinballEgg() {
+  const ENTRY = '/pinball-machine.html'
+  const TAPS = 5
+  const GAP = 1200          // 两次点击的最大间隔,超过则计数清零
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  let count = 0
+  let last = 0
+  let idle = null
+  let hint = null
+  let scene = null
+
+  function showHint(n) {
+    if (!hint) {
+      hint = document.createElement('div')
+      hint.style.cssText =
+        'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:9998;' +
+        'font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:0.2em;' +
+        'color:#63f2d3;background:rgba(6,10,20,0.75);border:1px solid rgba(99,242,211,0.3);' +
+        'padding:6px 14px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity 0.3s ease;'
+      document.body.appendChild(hint)
+    }
+    hint.textContent = `TAP ${n}/${TAPS}`
+    hint.style.opacity = '1'
+  }
+
+  function clearHint() {
+    if (hint) {
+      hint.remove()
+      hint = null
+    }
+  }
+
+  function centroid(pts) {
+    let x = 0, y = 0
+    for (const p of pts) { x += p.x; y += p.y }
+    return { x: x / pts.length, y: y / pts.length }
+  }
+
+  // 点是否落在粒子群内(多边形内 或 靠近任一粒子)
+  function hitTest(x, y) {
+    if (!scene) return false
+    const pts = scene.pts
+    if (pts.some((p) => Math.hypot(p.x - x, p.y - y) < 24)) return true
+    let inside = false
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const a = pts[i], b = pts[j]
+      if ((a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside
+    }
+    return inside
+  }
+
+  function dropScene() {
+    if (!scene) return
+    cancelAnimationFrame(scene.raf)
+    scene.canvas.remove()
+    scene = null
+    document.body.style.cursor = ''
+  }
+
+  // 在点击处生成 5 颗粒子,连成一圈后等待点击
+  function spawnScene(cx, cy) {
+    const W = window.innerWidth
+    const H = window.innerHeight
+    const pad = 72
+    const spin = Math.random() * Math.PI * 2
+    const pts = []
+    for (let i = 0; i < TAPS; i++) {
+      const a = spin + (i / TAPS) * Math.PI * 2 + (Math.random() - 0.5) * 0.5
+      const r = 48 + Math.random() * 34
+      pts.push({
+        x: Math.min(W - pad, Math.max(pad, cx + Math.cos(a) * r)),
+        y: Math.min(H - pad, Math.max(pad, cy + Math.sin(a) * r)),
+      })
+    }
+
+    const canvas = document.createElement('canvas')
+    canvas.style.cssText =
+      'position:fixed;inset:0;width:100%;height:100%;z-index:9997;pointer-events:none;'
+    document.body.appendChild(canvas)
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = W * dpr
+    canvas.height = H * dpr
+    const ctx = canvas.getContext('2d')
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+    const c = centroid(pts)
+    let maxR = 0
+    for (const p of pts) maxR = Math.max(maxR, Math.hypot(p.x - c.x, p.y - c.y))
+
+    scene = { canvas, ctx, pts, c, maxR, born: performance.now(), alpha: 0, out: false, raf: 0 }
+    scene.raf = requestAnimationFrame(frame)
+  }
+
+  function frame(now) {
+    const s = scene
+    if (!s) return
+    const { ctx, pts, c } = s
+    const W = window.innerWidth
+    const H = window.innerHeight
+
+    s.alpha = s.out ? s.alpha - 0.07 : Math.min(1, s.alpha + 0.06)
+    if (s.alpha <= 0) {
+      dropScene()
+      return
+    }
+
+    const grow = Math.min(1, (now - s.born) / 520)
+    const ease = 1 - Math.pow(1 - grow, 3)
+    const pulse = reduce ? 1 : 0.82 + 0.18 * Math.sin(now * 0.004)
+
+    ctx.clearRect(0, 0, W, H)
+
+    // 连线:按顺序逐段点亮
+    ctx.lineWidth = 1.6
+    ctx.strokeStyle = `rgba(99, 242, 211, ${0.45 * s.alpha})`
+    ctx.shadowColor = 'rgba(99, 242, 211, 0.55)'
+    ctx.shadowBlur = 8
+    ctx.beginPath()
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i]
+      const b = pts[(i + 1) % pts.length]
+      const seg = Math.min(1, Math.max(0, ease * pts.length - i))
+      if (seg <= 0) continue
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(a.x + (b.x - a.x) * seg, a.y + (b.y - a.y) * seg)
+    }
+    ctx.stroke()
+    ctx.shadowBlur = 0
+
+    // 粒子
+    for (const p of pts) {
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, 5 * pulse * (0.4 + 0.6 * ease), 0, Math.PI * 2)
+      ctx.fillStyle = `rgba(99, 242, 211, ${0.95 * s.alpha})`
+      ctx.shadowColor = 'rgba(99, 242, 211, 0.8)'
+      ctx.shadowBlur = 16
+      ctx.fill()
+      ctx.shadowBlur = 0
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2)
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.9 * s.alpha})`
+      ctx.fill()
+    }
+
+    // 入口提示
+    ctx.font = '600 12px "JetBrains Mono", monospace'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = `rgba(99, 242, 211, ${0.9 * s.alpha * ease})`
+    ctx.fillText('进入弹珠机 ▶', c.x, c.y + s.maxR + 20)
+
+    s.raf = requestAnimationFrame(frame)
+  }
+
+  document.addEventListener('resize', () => {
+    if (!scene) return
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    scene.canvas.width = window.innerWidth * dpr
+    scene.canvas.height = window.innerHeight * dpr
+    scene.ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  })
+
+  document.addEventListener('mousemove', (e) => {
+    if (!scene || scene.out) return
+    document.body.style.cursor = hitTest(e.clientX, e.clientY) ? 'pointer' : ''
+  })
+
+  document.addEventListener('click', (e) => {
+    // 粒子已连成:命中则进入弹珠机,点在别处则收起
+    if (scene) {
+      if (performance.now() - scene.born < 300) return
+      if (hitTest(e.clientX, e.clientY)) {
+        e.preventDefault()
+        e.stopPropagation()
+        dropScene()
+        location.href = ENTRY
+      } else {
+        scene.out = true
+        count = 0
+      }
+      return
+    }
+
+    // 计数:只在页面背景上点(链接/按钮/输入框不算)
+    if (e.target.closest('a, button, input, textarea, select, label')) return
+    const now = Date.now()
+    if (now - last > GAP) count = 0
+    last = now
+    count++
+    clearTimeout(idle)
+
+    if (count >= TAPS) {
+      count = 0
+      clearHint()
+      spawnScene(e.clientX, e.clientY)
+      return
+    }
+    showHint(count)
+    idle = setTimeout(() => {
+      // 未达到 5 下:提示消失并重置
+      count = 0
+      clearHint()
+    }, GAP)
+  })
+}
+
 initStarfield()
 initTypewriter()
 initNav()
 initEasterEgg()
+initPinballEgg()
