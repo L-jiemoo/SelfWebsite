@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>弹珠机 · JieMoo.dev</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23060a14'/%3E%3Cpath d='M8 10l6 6-6 6M17 22h7' stroke='%2363f2d3' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #06080f;
+    --surface: #0b1120;
+    --surface-2: #101731;
+    --line: rgba(130, 150, 210, 0.14);
+    --line-strong: rgba(130, 150, 210, 0.28);
+    --text: #e6ebf6;
+    --muted: #8b93ac;
+    --accent: #63f2d3;
+    --accent-dim: rgba(99, 242, 211, 0.12);
+    --accent-2: #9a8cff;
+    --warn: #ffb547;
+    --font-display: "Chakra Petch", "Inter", system-ui, sans-serif;
+    --font-body: "Inter", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(60% 50% at 15% 0%, rgba(99, 242, 211, 0.08), transparent 60%),
+      radial-gradient(55% 50% at 90% 100%, rgba(154, 140, 255, 0.08), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* 网格背景,呼应主站画布 */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(130, 150, 210, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(130, 150, 210, 0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+    z-index: 0;
+  }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  ::selection { background: var(--accent); color: #04120f; }
+
+  /* ---------- 顶部导航 ---------- */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: 64px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(6, 8, 15, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .nav-inner {
+    width: min(1120px, 100% - 40px);
+    height: 100%;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .nav-logo {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .nav-logo-mark { color: var(--accent); }
+  .nav-back {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 7px 15px;
+    transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  }
+  .nav-back:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+
+  /* ---------- 舞台 ---------- */
+  .stage {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px 0 56px;
+  }
+  .machine {
+    position: relative;
+    width: min(460px, 100% - 32px);
+    background: linear-gradient(180deg, var(--surface) 0%, rgba(11, 17, 32, 0.55) 100%);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    padding: 16px;
+    user-select: none;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(99, 242, 211, 0.06);
+  }
+  .top-panel {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .mascot {
+    font-family: var(--font-display);
+    font-size: 26px;
+    line-height: 1;
+    font-weight: 700;
+    color: var(--accent);
+    text-shadow: 0 0 14px rgba(99, 242, 211, 0.55);
+  }
+  .score-box {
+    background: #060a14;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    padding: 5px 14px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-shadow: 0 0 12px rgba(99, 242, 211, 0.6);
+    min-width: 90px;
+    text-align: center;
+  }
+  .balls-box {
+    background: #060a14;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    padding: 5px 10px;
+    color: var(--accent-2);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 500;
+    text-shadow: 0 0 8px rgba(154, 140, 255, 0.5);
+    white-space: nowrap;
+  }
+  .bet-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .bet-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  .bet-input-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .bet-adj {
+    width: 26px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.1s;
+    line-height: 1;
+  }
+  .bet-adj:hover { background: var(--accent-dim); border-color: var(--accent); }
+  .bet-adj:active { transform: translateY(1px); }
+  .bet-adj:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .bet-input {
+    width: 56px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: #060a14;
+    color: var(--warn);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    text-shadow: 0 0 8px rgba(255, 181, 71, 0.6);
+    outline: none;
+    -moz-appearance: textfield;
+  }
+  .bet-input::-webkit-outer-spin-button,
+  .bet-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .bet-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  .confirm-btn {
+    margin-top: 6px;
+    width: 100%;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: var(--accent);
+    color: #04120f;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .confirm-btn:hover { background: #7df7dd; box-shadow: 0 6px 20px rgba(99, 242, 211, 0.25); }
+  .confirm-btn:active { transform: translateY(1px); }
+  .confirm-btn.locked,
+  .confirm-btn.locked:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--line);
+    color: var(--muted);
+    cursor: default;
+    box-shadow: none;
+  }
+  .game-area {
+    position: relative;
+    background: #060a14;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.6);
+  }
+  .banner {
+    position: absolute;
+    left: 50%; top: 38%;
+    transform: translate(-50%, -50%) scale(0.8);
+    background: rgba(6, 8, 15, 0.94);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 13px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    max-width: 88%;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s;
+    text-align: center;
+    z-index: 5;
+    box-shadow: 0 0 24px rgba(99, 242, 211, 0.35);
+    text-shadow: 0 0 10px rgba(99, 242, 211, 0.6);
+  }
+  .banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .banner.gold {
+    border-color: var(--warn);
+    color: var(--warn);
+    box-shadow: 0 0 24px rgba(255, 181, 71, 0.4);
+    text-shadow: 0 0 10px rgba(255, 181, 71, 0.6);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .bottom-panel {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+  }
+  .info-text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+    flex: 1;
+  }
+  .launch-btn {
+    width: 70px;
+    height: 70px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #7df7dd, #63f2d3 70%, #16a98c);
+    border: 1px solid rgba(99, 242, 211, 0.6);
+    color: #04120f;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 26px;
+    box-shadow: 0 5px 0 #10705e, 0 10px 26px rgba(99, 242, 211, 0.22);
+    transition: all 0.08s;
+    margin-left: 12px;
+  }
+  .launch-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #10705e, 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+  .launch-btn.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: grayscale(0.6);
+  }
+  .launch-btn.powered {
+    background: radial-gradient(circle at 35% 30%, #ffd694, #ffb547 70%, #d98a12);
+    border-color: rgba(255, 181, 71, 0.7);
+    box-shadow: 0 5px 0 #8a5a06, 0 10px 26px rgba(255, 181, 71, 0.3), 0 0 26px rgba(255, 181, 71, 0.45);
+  }
+  .launch-btn.powered:active {
+    box-shadow: 0 1px 0 #8a5a06, 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+  .power-bar {
+    width: 8px;
+    height: 60px;
+    flex-shrink: 0;
+    background: #060a14;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    margin-left: 10px;
+  }
+  .power-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: linear-gradient(0deg, var(--accent), var(--accent-2) 60%, var(--warn));
+    height: 0%;
+    transition: height 0.05s linear;
+    box-shadow: 0 0 10px rgba(99, 242, 211, 0.6);
+  }
+  .hint {
+    text-align: center;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.6;
+    margin-top: 10px;
+  }
+
+  /* ---------- 页脚 ---------- */
+  .page-foot {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--line);
+    padding: 20px 20px 26px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 520px) {
+    .stage { padding: 24px 0 36px; }
+    .machine { padding: 12px; border-radius: 12px; }
+    .mascot { font-size: 20px; }
+    .score-box { font-size: 22px; padding: 4px 10px; min-width: 74px; }
+    .balls-box { font-size: 13px; padding: 4px 8px; }
+    .launch-btn { width: 62px; height: 62px; margin-left: 8px; font-size: 22px; }
+    .power-bar { height: 52px; margin-left: 8px; }
+    .info-text { font-size: 10.5px; }
+    .nav-inner { width: min(1120px, 100% - 28px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .bet-adj,
+    .confirm-btn,
+    .launch-btn,
+    .power-fill,
+    .nav-back { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="nav-logo" href="/"><span class="nav-logo-mark">~/</span>JieMoo.dev</a>
+    <a class="nav-back" href="/">← 返回首页</a>
+  </div>
+</header>
+
+<main class="stage">
+<div class="machine">
+  <div class="top-panel">
+    <div class="mascot">&lt;/&gt;</div>
+    <div class="bet-box">
+      <span class="bet-label">bet --in</span>
+      <div class="bet-input-row">
+        <button class="bet-adj" id="betMinus">−</button>
+        <input type="number" class="bet-input" id="betInput" value="1" min="1" max="999">
+        <button class="bet-adj" id="betPlus">+</button>
+      </div>
+      <button class="confirm-btn" id="confirmBtn">确认投入</button>
+    </div>
+    <div class="balls-box">$balls=<span id="balls">10</span></div>
+  </div>
+
+  <div class="game-area">
+    <canvas id="canvas" width="420" height="560"></canvas>
+    <div class="banner" id="banner"></div>
+  </div>
+
+  <div class="bottom-panel">
+    <div class="info-text">
+      <span style="color:#63f2d3">//</span> 投入=下注筹码，确认后扣除并刷新中奖通道<br>
+      <span style="color:#63f2d3">//</span> 弹珠数达到里程碑随机变换钉阵（难度↑）<br>
+      <span style="color:#63f2d3">//</span> 每满50颗解锁奖励关：全洞点亮、奖励×2
+    </div>
+    <div class="power-bar"><div class="power-fill" id="powerFill"></div></div>
+    <div class="launch-btn" id="launchBtn">▶</div>
+  </div>
+  <div class="hint">提示：确认投入后长按蓄力发射；力度不足球会退回可重发；蓄力满5秒自动取消</div>
+</div>
+</main>
+
+<footer class="page-foot">© 2026 JieMoo.dev · 隐藏彩蛋 · pinball-machine</footer>
+
+<script>
+(() => {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+
+  // ---------- 物理参数 ----------
+  const GRAVITY = 0.20;          // 重力加速度（调低使下落更缓慢）
+  const BALL_RADIUS = 7;
+  const BALL_MASS = 1;
+  const RESTITUTION = 0.65;      // 球-钉反弹系数（接近真实钢珠碰钢钉，减少蠕动）
+  const WALL_RESTITUTION = 0.6;  // 墙壁弹性
+  const FRICTION = 0.999;        // 空气阻力（每帧速度衰减）
+  const MAX_SPEED = 26;
+
+  // ---------- 音效（Web Audio 合成，无需外部文件） ----------
+  let audioCtx = null;
+  let lastPegSound = 0;
+
+  function getAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  // 基础音符：振荡器 + 音量包络
+  function playTone(freq, dur, type, vol, delay, freqEnd) {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const t0 = ctx.currentTime + (delay || 0);
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  // 碰钉子：短促"嗒"，音调随撞击速度变化（节流防爆音）
+  function sfxPeg(speed) {
+    const now = performance.now();
+    if (now - lastPegSound < 40) return;
+    lastPegSound = now;
+    const v = Math.min(speed / 12, 1);
+    playTone(600 + v * 500, 0.06, 'triangle', 0.08 + v * 0.1);
+  }
+
+  // 碰墙：低沉"咚"
+  function sfxWall(speed) {
+    const v = Math.min(speed / 12, 1);
+    if (v < 0.15) return; // 轻触不发声
+    playTone(180, 0.08, 'sine', 0.05 + v * 0.08, 0, 120);
+  }
+
+  // 发射：弹簧"咻"上滑音，力度越大音越高
+  function sfxLaunch(power) {
+    playTone(300 + power * 200, 0.25, 'sawtooth', 0.12, 0, 900 + power * 600);
+  }
+
+  // 确认下注：金币"叮叮"双音
+  function sfxConfirm() {
+    playTone(880, 0.09, 'square', 0.08);
+    playTone(1320, 0.12, 'square', 0.08, 0.09);
+  }
+
+  // 中奖：上行琶音，大奖加高音尾奏
+  function sfxWin(reward) {
+    const notes = [523, 659, 784, 1047]; // C5 E5 G5 C6
+    notes.forEach((f, i) => playTone(f, 0.14, 'triangle', 0.12, i * 0.09));
+    if (reward >= 20) playTone(1568, 0.3, 'triangle', 0.1, 0.36);
+  }
+
+  // 落洞未中奖：低落"噗"
+  function sfxHoleMiss() {
+    playTone(300, 0.18, 'sine', 0.1, 0, 150);
+  }
+
+  // 退还下注：下滑"呜~"
+  function sfxRefund() {
+    playTone(400, 0.3, 'sine', 0.1, 0, 180);
+  }
+
+  // 蓄力超时取消：短促低音提示
+  function sfxCancel() {
+    playTone(200, 0.12, 'square', 0.06, 0, 120);
+  }
+
+  // 钉阵变换：低沉警示音
+  function sfxLayout() {
+    playTone(220, 0.2, 'sawtooth', 0.1, 0, 140);
+    playTone(140, 0.25, 'sawtooth', 0.08, 0.15, 90);
+  }
+
+  // 奖励关解锁：闪亮琶音
+  function sfxBonus() {
+    [784, 988, 1175, 1568].forEach((f, i) => playTone(f, 0.12, 'square', 0.09, i * 0.08));
+  }
+
+  // ---------- 钉子（障碍物）布局 ----------
+  // 使用交错排列的钉子阵，模拟真实弹珠机
+  const pegs = [];
+  const pegRadius = 3.5;
+  const playLeft = 30;
+  const playRight = W - 30;
+  const playWidth = playRight - playLeft;
+
+  // 钉阵布局变体：难度里程碑时随机切换
+  // （钉阵从 y=130 开始，顶部留出飞行走廊供球滑行，模拟真实弹珠机）
+  const LAYOUT_VARIANTS = [
+    { name: 'classic', rows: 8, colGap: 30, rowGap: 36, stagger: 0.5 },
+    { name: 'dense',   rows: 9, colGap: 26, rowGap: 31, stagger: 0.5 },
+    { name: 'zigzag',  rows: 8, colGap: 30, rowGap: 34, stagger: 0.75 },
+    { name: 'blocks',  rows: 8, colGap: 30, rowGap: 36, stagger: 0.5, blockShift: true },
+  ];
+
+  function buildPegs(v) {
+    pegs.length = 0;
+    // 主钉阵（交错网格）
+    for (let r = 0; r < v.rows; r++) {
+      const y = 130 + r * v.rowGap;
+      const off = v.blockShift
+        ? (Math.floor(r / 2) % 2) * (v.colGap / 2)
+        : (r % 2) * (v.colGap * v.stagger);
+      const cols = Math.floor((playWidth - off) / v.colGap);
+      for (let c = 0; c <= cols; c++) {
+        const x = playLeft + off + c * v.colGap;
+        // ① 距墙太近会形成卡球缝隙（过滤到 ≥60 / ≤360）
+        // ② 钉阵两端让出落球槽走廊：最左洞(45)正上方 x≈48 必须无钉，
+        //    保证满力度球从导轨轨尾垂直落入最左侧洞口
+        if (x >= playLeft + 30 && x <= playRight - 30) {
+          pegs.push({ x, y, r: pegRadius, hit: 0 });
+        }
+      }
+    }
+    // 防边缘直落骨架（所有变体共用）：
+    // ① 两侧护钉：紧贴墙壁（缝宽0.5px，球无法钻入，等效墙上的凸点），
+    //    隔断沿墙直落车道又不产生夹缝卡球；左右交错布置
+    //    （顶部走廊无遮挡，大力度球像真实弹珠机一样贴顶滑行到最左侧）
+    [200, 330].forEach(gy => pegs.push({ x: playLeft + 4, y: gy, r: pegRadius, hit: 0 }));
+    [188, 324].forEach(gy => pegs.push({ x: playRight - 4, y: gy, r: pegRadius, hit: 0 }));
+    // ② 底部散布排：落洞前最后一道打散，削弱边缘洞偏好（两端同样贴墙）
+    for (let x = playLeft + 4; x <= playRight - 4; x += 28) pegs.push({ x, y: 462, r: pegRadius, hit: 0 });
+  }
+  buildPegs(LAYOUT_VARIANTS[0]);
+
+  // ---------- 奖励口（底部洞口） ----------
+  // 12 个洞口，不同基础奖励，是否中奖由 active 决定（亮灯）
+  const HOLE_COUNT = 12;
+  const holeY = H - 40;
+  const holeR = 13;  // 12 个洞口需要更小半径
+  // 基础奖励分布：两端低，中间高，中间有大奖
+  const rewardPattern = [1, 2, 1, 3, 1, 5, 1, 10, 1, 5, 1, 3];
+  // 配色：站点主题色系（青=常见, 紫=中等, 琥珀=大奖）
+  const colorPalette = ['#63f2d3', '#9a8cff', '#63f2d3', '#63f2d3', '#63f2d3', '#9a8cff', '#63f2d3', '#ffb547', '#63f2d3', '#9a8cff', '#63f2d3', '#63f2d3'];
+  // hex → rgb（用于绘制同色发光）
+  function hexToRgb(hex) {
+    return { r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16) };
+  }
+  const holes = [];
+  const holeStartX = playLeft + holeR + 2;
+  const holeEndX = playRight - holeR - 2;
+  const holeStep = (holeEndX - holeStartX) / (HOLE_COUNT - 1);
+  for (let i = 0; i < HOLE_COUNT; i++) {
+    holes.push({
+      x: holeStartX + i * holeStep,
+      y: holeY,
+      r: holeR,
+      baseReward: rewardPattern[i],
+      color: colorPalette[i],
+      active: false,
+      flash: 0,
+    });
+  }
+
+  // ---------- 发射通道（右侧竖直通道） ----------
+  const channelX = W - 22;   // 通道中心
+  const channelHalfW = 11;
+  const channelBottom = H - 20;
+
+  // ---------- 游戏状态 ----------
+  let balls = [];
+  let ballCount = 10;
+  let bet = 1;              // 投注额：每次发射消耗的弹珠数 = 奖励倍率
+  let betConfirmed = false; // 是否已确认投注（确认后锁定亮灯口）
+  let ballInPlay = false;   // 是否有球正在游戏中（需等其下落完毕才能发射下一个）
+  let charging = false;
+  let chargeStart = 0;
+  let chargePower = 0;
+  let chargeFullTime = 0;  // 蓄力达到满的时刻，用于5秒超时重置
+  const MAX_CHARGE = 1200; // ms
+  const CHARGE_FULL_TIMEOUT = 5000; // 蓄力满后5秒自动取消
+
+  const ballsEl = document.getElementById('balls');
+  const betInput = document.getElementById('betInput');
+  const betMinus = document.getElementById('betMinus');
+  const betPlus = document.getElementById('betPlus');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const powerFill = document.getElementById('powerFill');
+  const launchBtn = document.getElementById('launchBtn');
+
+  function updateHUD() {
+    ballsEl.textContent = ballCount;
+    betInput.value = bet;
+    betInput.max = ballCount; // 不能超过拥有的弹珠数
+    // 确认后禁用投注输入
+    betInput.disabled = betConfirmed;
+    betMinus.disabled = betConfirmed;
+    betPlus.disabled = betConfirmed;
+    confirmBtn.textContent = betConfirmed ? '已锁定（投入 ' + bet + '）' : '确认投入';
+    confirmBtn.classList.toggle('locked', betConfirmed);
+    checkMilestones();
+  }
+
+  // ---------- 成长里程碑：钉阵变换 & 奖励关 ----------
+  const LAYOUT_MILESTONES = [15, 30, 50, 80, 120, 170, 230, 300];
+  let layoutIdx = 0;          // 已达成的布局里程碑数（只进不退）
+  const BONUS_STEP = 50;      // 每累计 50 颗弹珠解锁一次奖励关
+  let nextBonus = BONUS_STEP;
+  let bonusReady = false;     // 已达标，下次确认投入进入奖励关
+  let bonusActive = false;    // 奖励关进行中：全部洞口点亮、奖励×2
+  let bonusLaunches = 0;      // 奖励关剩余发射次数
+  let bannerTimer = null;
+
+  function showBanner(text, cls) {
+    const b = document.getElementById('banner');
+    b.textContent = text;
+    b.className = 'banner show' + (cls ? ' ' + cls : '');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => { b.className = 'banner'; }, 2400);
+  }
+
+  // 弹珠数达到里程碑：随机变换钉阵增加难度；每满 50 解锁奖励关
+  function checkMilestones() {
+    let tierUp = false;
+    while (layoutIdx < LAYOUT_MILESTONES.length && ballCount >= LAYOUT_MILESTONES[layoutIdx]) {
+      layoutIdx++;
+      tierUp = true;
+    }
+    if (tierUp) {
+      buildPegs(LAYOUT_VARIANTS[Math.floor(Math.random() * LAYOUT_VARIANTS.length)]);
+      showBanner('⚡ 钉阵变换！难度提升');
+      sfxLayout();
+    }
+    if (ballCount >= nextBonus) {
+      nextBonus += BONUS_STEP;
+      bonusReady = true;
+      showBanner('🎉 奖励关已解锁！下次确认投入生效', 'gold');
+      sfxBonus();
+    }
+  }
+
+  // 设置投注额并校验（仅在未确认时可用）
+  function setBet(val) {
+    if (betConfirmed) return;
+    val = parseInt(val);
+    if (isNaN(val) || val < 1) val = 1;
+    if (val > ballCount) val = ballCount;
+    bet = val;
+    betInput.value = bet;
+    betInput.max = ballCount;
+    // 注意：不再自动刷新亮灯口，需点击"确认投入"才会随机
+  }
+
+  // 确认投注：扣除下注弹珠并随机点亮中奖通道；再次点击则解锁（退还未使用的下注）
+  function confirmBet() {
+    if (betConfirmed) {
+      // 解锁：若还没发射，退还下注
+      if (!ballInPlay) {
+        ballCount += bet;
+        sfxRefund();
+      }
+      betConfirmed = false;
+      for (const h of holes) h.active = false;
+      updateHUD();
+      return;
+    }
+    if (ballCount < bet) return;
+    ballCount -= bet;          // 确认时扣除下注（投入的弹珠=下注筹码）
+    betConfirmed = true;
+    if (bonusReady) {
+      bonusReady = false;
+      bonusActive = true;
+      bonusLaunches = 3;
+      showBanner('🎯 奖励关开启！全部洞口点亮，奖励×2（3次发射）', 'gold');
+      sfxBonus();
+    }
+    randomizeActiveHoles();     // 刷新中奖通道
+    sfxConfirm();
+    updateHUD();
+  }
+
+  // ---------- 随机点亮中奖通道 ----------
+  // 投注额越高，亮灯口越少（难度越大），但奖励倍率越高
+  // 公式：亮灯数 = max(1, floor(6 / sqrt(bet)))，适配任意投注额
+  function getActiveCount(b) {
+    return Math.max(1, Math.floor(6 / Math.sqrt(b)));
+  }
+
+  function randomizeActiveHoles() {
+    // 奖励关：全部洞口点亮
+    if (bonusActive) {
+      for (const h of holes) h.active = true;
+      return;
+    }
+    const count = getActiveCount(bet);
+    // 先全部关闭
+    for (const h of holes) h.active = false;
+    // 随机选 count 个点亮
+    const indices = [...Array(holes.length).keys()];
+    // Fisher-Yates 洗牌
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    for (let i = 0; i < count; i++) {
+      holes[indices[i]].active = true;
+    }
+  }
+
+  // ---------- 弹珠类 ----------
+  class Ball {
+    constructor(x, y, vx = 0, vy = 0) {
+      this.x = x; this.y = y;
+      this.vx = vx; this.vy = vy;
+      this.r = BALL_RADIUS;
+      this.alive = true;
+      this.inChannel = true;   // 是否还在发射通道里
+      this.hasRisen = false;   // 是否已离开底部区域（用于判断是否落回）
+      this.onRail = false;     // 是否挂在中顶部导轨上滑行
+      this.railDone = false;   // 是否已脱轨（脱轨后不再挂轨）
+      this.spin = 0;
+      this.stuckFrames = 0;    // 静止帧计数
+      this.lastX = x; this.lastY = y;
+    }
+  }
+
+  function launchBall(power) {
+    if (!betConfirmed) return;      // 必须先确认投注
+    if (ballInPlay) return;         // 必须等前一个球下落完毕
+    // 注意：下注已在确认时扣除，发射只消耗1颗物理弹珠
+    ballInPlay = true;
+    sfxLaunch(power);
+    updateHUD();
+    // power 0..1 映射到初速度；
+    // 到达通道顶部约需初速13.7（g=0.2时），力度约23%以上才能发射成功
+    const speed = 10 + power * 16;
+    const ball = new Ball(channelX, channelBottom - BALL_RADIUS - 2, 0, -speed);
+    balls.push(ball);
+  }
+
+  // ---------- 碰撞处理 ----------
+  // 圆-圆碰撞：弹珠 vs 钉子
+  function resolvePegCollision(ball, peg) {
+    const dx = ball.x - peg.x;
+    const dy = ball.y - peg.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = ball.r + peg.r;
+    if (dist < minDist && dist > 0.0001) {
+      // 法线方向（从钉子指向球心）
+      const nx = dx / dist;
+      const ny = dy / dist;
+      // 分离，避免穿透（多加一点 epsilon 防止贴边抖动）
+      const overlap = minDist - dist + 0.5;
+      ball.x += nx * overlap;
+      ball.y += ny * overlap;
+      // 沿法线的速度分量
+      const vn = ball.vx * nx + ball.vy * ny;
+      if (vn < 0) {
+        sfxPeg(-vn); // 撞击音效
+        // 反射 + 能量损耗
+        const j = -(1 + RESTITUTION) * vn;
+        ball.vx += j * nx;
+        ball.vy += j * ny;
+        // 切向摩擦（轻微）
+        const tx = -ny, ty = nx;
+        const vt = ball.vx * tx + ball.vy * ty;
+        ball.vx -= vt * tx * 0.05;
+        ball.vy -= vt * ty * 0.05;
+        // 切向最小速度辅助：低速时给一点切向推力，防止卡在钉子上
+        const minTan = 0.8;
+        if (Math.abs(vt) < minTan && Math.abs(vn) < 2) {
+          const sign = vt >= 0 ? 1 : -1;
+          ball.vx += tx * (minTan - Math.abs(vt)) * sign * 0.5;
+          ball.vy += ty * (minTan - Math.abs(vt)) * sign * 0.5;
+          // 钉顶平衡检测：接触点在钉子上方且水平几乎静止 → 沿远离钉心的方向推开滚落
+          // （真实弹珠机球不会停在钉尖上）
+          if (ny < -0.5 && Math.abs(ball.vx) < 0.4) {
+            ball.vx += (ball.x >= peg.x ? 1 : -1) * (1.0 + Math.random() * 0.8);
+          }
+        }
+      }
+      peg.hit = 1;
+    }
+  }
+
+  // 圆-矩形（墙壁）碰撞简化：用边界反弹
+  function resolveWalls(ball) {
+    // 左墙
+    if (ball.x - ball.r < playLeft) {
+      ball.x = playLeft + ball.r;
+      sfxWall(Math.abs(ball.vx));
+      ball.vx = -ball.vx * WALL_RESTITUTION;
+    }
+    // 右墙（在游戏区域内时）
+    if (!ball.inChannel && ball.x + ball.r > playRight) {
+      ball.x = playRight - ball.r;
+      sfxWall(Math.abs(ball.vx));
+      ball.vx = -ball.vx * WALL_RESTITUTION;
+    }
+    // 通道左壁：当弹珠在通道内时，左边是通道壁
+    if (ball.inChannel) {
+      const channelLeft = channelX - channelHalfW + ball.r;
+      if (ball.x < channelLeft) {
+        ball.x = channelLeft;
+        sfxWall(Math.abs(ball.vx));
+        ball.vx = -ball.vx * WALL_RESTITUTION;
+      }
+      if (ball.x + ball.r > W - 4) {
+        ball.x = W - 4 - ball.r;
+        sfxWall(Math.abs(ball.vx));
+        ball.vx = -ball.vx * WALL_RESTITUTION;
+      }
+      // 通道底部挡板（力度不够时弹回）
+      if (ball.y + ball.r > channelBottom) {
+        ball.y = channelBottom - ball.r;
+        if (ball.vy > 0) {
+          // 如果球已经上升过又落回通道底部 → 力度不足，退还下注
+          if (ball.hasRisen) {
+            ballCount += bet;       // 退还下注
+            ball.alive = false;
+            betConfirmed = false;   // 必须重新下注
+            for (const h of holes) h.active = false;
+            sfxRefund();
+            updateHUD();
+            return;
+          }
+          ball.vy = -ball.vy * 0.5;
+          // 速度过小时给一个足够强的向上弹跳，确保能到达通道顶部出口
+          if (Math.abs(ball.vy) < 6) {
+            ball.vy = -7;
+            ball.vx += (Math.random() - 0.5) * 1.5;
+          }
+        }
+      }
+      // 球上升离开底部区域后标记 hasRisen
+      if (ball.y < channelBottom - 40) {
+        ball.hasRisen = true;
+      }
+    }
+    // 顶部（真实弧形导轨模型）：
+    // 高速上行的球挂上导轨贴顶滑行（保留水平速度+轨道摩擦衰减），
+    // 速度不足或到达轨尾（x<70）就脱轨落入钉阵——力度越大滑得越远越靠左；
+    // 已脱轨的球再撞顶则按普通墙壁反弹
+    if (ball.y - ball.r < 10) {
+      ball.y = 10 + ball.r;
+      if (!ball.railDone && ball.vy < -8.5) {
+        ball.onRail = true;      // 高速挂轨
+        ball.vy = 0;
+      } else if (ball.onRail) {
+        ball.vy = 0;             // 继续贴轨
+      } else {
+        ball.vy = -ball.vy * WALL_RESTITUTION;
+        sfxWall(Math.abs(ball.vy));
+      }
+    }
+    // 导轨滑行：锁定高度，水平速度逐渐衰减
+    if (ball.onRail) {
+      ball.y = 10 + ball.r;
+      ball.vy = 0;
+      ball.vx *= 0.993;          // 每子步轨道摩擦 ≈ 每帧0.9724
+      if (ball.vx > -3 || ball.x < 48) {
+        ball.onRail = false;     // 速度不足或到达轨尾 → 脱轨
+        ball.railDone = true;
+        if (ball.x < 48) ball.vx = 0;  // 到达轨尾：进入导轨末端的垂直落球槽（直落最左侧洞口正上方）
+        ball.vy = 1.5;
+      }
+    }
+  }
+
+  // 弹珠进入顶部后从通道转入主区域（顶部是连通的）
+  function checkChannelExit(ball) {
+    // 通道在顶部与主区域连通（弹珠上升到顶部后向左进入主区域）
+    if (ball.inChannel && ball.y < 60) {
+      // 给一个向左的速度分量，让弹珠滚入主区域
+      // 模拟真实发射导轨：保留大部分速度导向左侧，力度越大飞得越远（越靠左）
+      ball.inChannel = false;
+      ball.vx = -Math.abs(ball.vy) * 0.55 - 1;
+      ball.x = playRight - ball.r - 2;
+    }
+  }
+
+  // 弹珠 vs 弹珠碰撞
+  function resolveBallCollision(a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = a.r + b.r;
+    if (dist < minDist && dist > 0.0001) {
+      const nx = dx / dist;
+      const ny = dy / dist;
+      const overlap = (minDist - dist) / 2;
+      a.x -= nx * overlap;
+      a.y -= ny * overlap;
+      b.x += nx * overlap;
+      b.y += ny * overlap;
+      // 相对速度
+      const rvx = b.vx - a.vx;
+      const rvy = b.vy - a.vy;
+      const velAlongNormal = rvx * nx + rvy * ny;
+      if (velAlongNormal > 0) return;
+      const j = -(1 + 0.5) * velAlongNormal / 2;
+      a.vx -= j * nx;
+      a.vy -= j * ny;
+      b.vx += j * nx;
+      b.vy += j * ny;
+    }
+  }
+
+  // 检测奖励口：只有亮灯(active)的口才给奖励
+  // 捕获半径 = h.r + 2.5 = 15.5 ≈ 洞心间距(30)的一半 → 检测区无死区，
+  // 与底部隔板位置对齐：球落隔板左侧归左洞、右侧归右洞，每个球必进某洞
+  function checkHoles(ball) {
+    for (const h of holes) {
+      const d = Math.hypot(ball.x - h.x, ball.y - h.y);
+      if (d < h.r + 2.5) {
+        // 进入洞口
+        ball.alive = false;
+        if (h.active) {
+          // 中奖：奖励 = 基础奖励 × 投注额（奖励关再×2）
+          const reward = h.baseReward * bet * (bonusActive ? 2 : 1);
+          ballCount += reward;
+          h.flash = 1;
+          sfxWin(reward);
+          // 注意：本投内亮灯口固定，中奖后不刷新，需重新确认投注才会变化
+        } else {
+          sfxHoleMiss();
+        }
+        updateHUD();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // ---------- 主循环 ----------
+  const SUB_STEPS = 4; // 子步长：每帧物理迭代次数，防止穿透
+  let inStep = false;
+  function step() {
+    if (inStep) return; // 防止重入
+    inStep = true;
+    try {
+    // 蓄力
+    if (charging) {
+      const elapsed = Date.now() - chargeStart;
+      chargePower = Math.min(elapsed / MAX_CHARGE, 1);
+      powerFill.style.height = (chargePower * 100) + '%';
+      if (chargePower >= 1) {
+        launchBtn.classList.add('powered');
+        // 记录首次蓄满的时刻
+        if (chargeFullTime === 0) chargeFullTime = Date.now();
+        // 蓄满后持续超过5秒 → 自动取消蓄力，需重新长按
+        if (Date.now() - chargeFullTime > CHARGE_FULL_TIMEOUT) {
+          charging = false;
+          chargePower = 0;
+          chargeFullTime = 0;
+          powerFill.style.height = '0%';
+          launchBtn.classList.remove('powered');
+          sfxCancel();
+        }
+      }
+    } else {
+      chargeFullTime = 0;
+    }
+    // 球在游戏中时禁用发射按钮
+    launchBtn.classList.toggle('disabled', ballInPlay);
+
+    // 物理更新（子步长）
+    for (let s = 0; s < SUB_STEPS; s++) {
+      const dt = 1 / SUB_STEPS;
+      for (const ball of balls) {
+        if (!ball.alive) continue;
+
+        // 重力
+        ball.vy += GRAVITY * dt;
+        // 空气阻力（每子步衰减）
+        const fric = Math.pow(FRICTION, dt);
+        ball.vx *= fric;
+        ball.vy *= fric;
+        // 限速
+        const sp = Math.hypot(ball.vx, ball.vy);
+        if (sp > MAX_SPEED) {
+          ball.vx = ball.vx / sp * MAX_SPEED;
+          ball.vy = ball.vy / sp * MAX_SPEED;
+        }
+
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        ball.spin += ball.vx * 0.1 * dt;
+
+        // NaN/Infinity 防护：数值异常时重置速度
+        if (!isFinite(ball.x) || !isFinite(ball.y)) {
+          ball.x = channelX; ball.y = channelBottom - ball.r - 2;
+          ball.vx = 0; ball.vy = -5;
+        }
+        if (!isFinite(ball.vx) || !isFinite(ball.vy)) {
+          ball.vx = (Math.random() - 0.5) * 2;
+          ball.vy = 2;
+        }
+        // 位置夹紧到安全区域（通道内的球不夹紧到游戏区边界）
+        if (!ball.inChannel) {
+          ball.x = Math.max(playLeft + ball.r, Math.min(playRight - ball.r, ball.x));
+        }
+
+        checkChannelExit(ball);
+
+        // 钉子碰撞（多次迭代，解决多钉子同时接触的穿透）
+        for (let iter = 0; iter < 3; iter++) {
+          for (const peg of pegs) {
+            resolvePegCollision(ball, peg);
+          }
+        }
+
+        // 墙壁
+        resolveWalls(ball);
+
+        // 奖励口
+        checkHoles(ball);
+
+        // 掉出底部（未进洞）-> 消失
+        if (ball.y - ball.r > H + 10) {
+          ball.alive = false;
+        }
+      }
+
+      // 弹珠之间碰撞
+      for (let i = 0; i < balls.length; i++) {
+        for (let j = i + 1; j < balls.length; j++) {
+          if (balls[i].alive && balls[j].alive) {
+            resolveBallCollision(balls[i], balls[j]);
+          }
+        }
+      }
+    }
+
+    // 静止检测：如果球长时间几乎不动，施加扰动防止卡住
+    for (const ball of balls) {
+      if (!ball.alive) continue;
+      // 卡住检测：30 帧窗口内总位移过小（含墙钉夹缝中的振荡球）→ 施加定向扰动
+      ball.stuckFrames++;
+      if (ball.stuckFrames >= 30) {
+        const winMoved = Math.hypot(ball.x - ball.lastX, ball.y - ball.lastY);
+        if (winMoved < 8) {
+          let fx = (Math.random() - 0.5) * 3;
+          let fy = (Math.random() - 0.5) * 3 - 1.5; // 偏向上
+          // 靠墙时向反方向推
+          if (ball.x - ball.r < playLeft + 8) fx += 3 + Math.random() * 2;
+          if (ball.x + ball.r > playRight - 8) fx -= 3 + Math.random() * 2;
+          ball.vx += fx;
+          ball.vy += fy;
+        }
+        ball.lastX = ball.x;
+        ball.lastY = ball.y;
+        ball.stuckFrames = 0;
+      }
+    }
+
+    // 清理
+    balls = balls.filter(b => b.alive);
+    // 球从"在游戏中"变为"全部消失" → 本投结束，必须重新下注
+    if (balls.length === 0 && ballInPlay) {
+      ballInPlay = false;
+      // 奖励关：本回合结束扣减一次发射机会
+      if (bonusActive) {
+        bonusLaunches--;
+        if (bonusLaunches <= 0) {
+          bonusActive = false;
+          showBanner('奖励关结束');
+        }
+      }
+      betConfirmed = false;
+      for (const h of holes) h.active = false;
+      updateHUD();
+    }
+
+    // 钉子闪烁衰减
+    for (const p of pegs) if (p.hit > 0) p.hit *= 0.85;
+    for (const h of holes) if (h.flash > 0) h.flash *= 0.9;
+
+    draw();
+    } catch(e) {
+      console.error('step error:', e);
+    } finally {
+      inStep = false;
+    }
+  }
+
+  // 双驱动：RAF + setInterval，确保在各种环境下都能运行
+  function rafLoop() { step(); requestAnimationFrame(rafLoop); }
+  requestAnimationFrame(rafLoop);
+  setInterval(step, 1000 / 60);
+
+  // ---------- 绘制 ----------
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // 背景：站点深色底 + 网格线
+    ctx.fillStyle = '#060a14';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(130,150,210,0.06)';
+    for (let y = 28; y < H; y += 28) ctx.fillRect(0, y, W, 1);
+
+    // 装饰：顶部弧形挡板
+    ctx.fillStyle = '#101731';
+    ctx.beginPath();
+    ctx.arc(W/2, -20, 60, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(99,242,211,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 左右墙壁（深色面板 + 青色霓虹内沿）
+    ctx.fillStyle = '#0a0f1a';
+    ctx.fillRect(0, 0, playLeft, H);
+    ctx.fillRect(playRight, 0, W - playRight, H);
+    ctx.save();
+    ctx.strokeStyle = '#63f2d3';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = '#63f2d3';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(playLeft, 0); ctx.lineTo(playLeft, H);
+    ctx.moveTo(playRight, 0); ctx.lineTo(playRight, H);
+    ctx.stroke();
+    ctx.restore();
+
+    // 通道分隔（右侧发射通道的左壁，只画到接近顶部）
+    ctx.strokeStyle = 'rgba(130,150,210,0.28)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(channelX - channelHalfW, 60);
+    ctx.lineTo(channelX - channelHalfW, H);
+    ctx.stroke();
+
+    // 顶部连通口装饰
+    ctx.fillStyle = '#060a14';
+    ctx.fillRect(channelX - channelHalfW, 0, channelHalfW*2, 60);
+
+    // 奖励口
+    for (const h of holes) {
+      const isActive = h.active;
+      const glow = h.flash || 0;
+      const rgb = hexToRgb(h.color);
+      // 亮灯口：外发光效果
+      if (isActive) {
+        const pulse = 0.5 + 0.5 * Math.sin(Date.now() * 0.006);
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r + 5 + pulse * 2.5, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${0.15 + pulse * 0.15})`;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r + 2.5, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${0.4 + pulse * 0.3})`;
+        ctx.fill();
+      }
+      // 中奖闪烁
+      if (glow > 0.1) {
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r + 6, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${glow})`;
+        ctx.fill();
+      }
+      // 洞口主体
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.r, 0, Math.PI*2);
+      ctx.fillStyle = isActive ? h.color : '#0b1120';
+      ctx.fill();
+      ctx.strokeStyle = isActive ? h.color : 'rgba(130,150,210,0.32)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // 内凹
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, h.r - 3.5, 0, Math.PI*2);
+      ctx.fillStyle = isActive ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.6)';
+      ctx.fill();
+      // 标签：亮灯口显示奖励倍率（基础×投注），暗灯口显示暗灰
+      if (isActive) {
+        const reward = h.baseReward * bet;
+        ctx.fillStyle = '#06080f';
+        ctx.font = 'bold 9px "JetBrains Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+' + reward, h.x, h.y);
+      } else {
+        ctx.fillStyle = '#4a5470';
+        ctx.font = 'bold 10px "JetBrains Mono", Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('×', h.x, h.y);
+      }
+    }
+
+    // 底部挡板（洞口之间的隔板）
+    ctx.fillStyle = 'rgba(130,150,210,0.28)';
+    for (let i = 0; i <= holes.length; i++) {
+      const x = i === 0 ? holes[0].x - holes[0].r - 3 :
+                i === holes.length ? holes[holes.length-1].x + holes[holes.length-1].r + 3 :
+                (holes[i-1].x + holes[i].x) / 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 3, H - 60);
+      ctx.lineTo(x + 3, H - 60);
+      ctx.lineTo(x + 1.5, H - 20);
+      ctx.lineTo(x - 1.5, H - 20);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 钉子（暗色节点，碰撞时高亮——像命中断点）
+    for (const p of pegs) {
+      const bright = p.hit > 0.05;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      if (bright) {
+        ctx.save();
+        ctx.shadowColor = '#63f2d3';
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = '#63f2d3';
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#39415c';
+        ctx.fill();
+      }
+      ctx.strokeStyle = bright ? '#a8fbe9' : '#4a5470';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // 高光
+      ctx.beginPath();
+      ctx.arc(p.x - 1, p.y - 1, p.r * 0.4, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fill();
+    }
+
+    // 弹珠（白色发光小球——像光标在代码间穿梭）
+    for (const ball of balls) {
+      // 阴影
+      ctx.beginPath();
+      ctx.arc(ball.x + 1, ball.y + 2, ball.r, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fill();
+      // 球体
+      const grad = ctx.createRadialGradient(ball.x - 2, ball.y - 2, 1, ball.x, ball.y, ball.r);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.4, '#dbe6f7');
+      grad.addColorStop(1, '#7f8aa8');
+      ctx.save();
+      ctx.shadowColor = 'rgba(99,242,211,0.85)';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = '#63f2d3';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+      // 高光
+      ctx.beginPath();
+      ctx.arc(ball.x - 2.5, ball.y - 2.5, 1.8, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fill();
+    }
+  }
+
+  // ---------- 发射控制 ----------
+  function startCharge(e) {
+    e.preventDefault();
+    if (ballInPlay) return;          // 前一个球未下落完毕
+    if (!betConfirmed) return;       // 未确认投注（下注已在确认时扣除）
+    charging = true;
+    chargeStart = Date.now();
+    chargePower = 0;
+    chargeFullTime = 0;
+    launchBtn.classList.add('powered');
+  }
+  function endCharge(e) {
+    e.preventDefault();
+    if (!charging) return;
+    charging = false;
+    launchBall(chargePower);
+    chargePower = 0;
+    chargeFullTime = 0;
+    powerFill.style.height = '0%';
+    launchBtn.classList.remove('powered');
+  }
+
+  launchBtn.addEventListener('mousedown', startCharge);
+  launchBtn.addEventListener('mouseup', endCharge);
+  launchBtn.addEventListener('mouseleave', endCharge);
+  launchBtn.addEventListener('touchstart', startCharge);
+  launchBtn.addEventListener('touchend', endCharge);
+
+  // 键盘支持：空格发射
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && !charging && !ballInPlay && betConfirmed) {
+      charging = true;
+      chargeStart = Date.now();
+      chargeFullTime = 0;
+      launchBtn.classList.add('powered');
+      e.preventDefault();
+    }
+  });
+  document.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && charging) {
+      charging = false;
+      launchBall(chargePower);
+      chargePower = 0;
+      chargeFullTime = 0;
+      powerFill.style.height = '0%';
+      launchBtn.classList.remove('powered');
+      e.preventDefault();
+    }
+  });
+
+  // ---------- 投注输入控制 ----------
+  // 加减按钮
+  betMinus.addEventListener('click', () => setBet(bet - 1));
+  betPlus.addEventListener('click', () => setBet(bet + 1));
+  // 直接输入
+  betInput.addEventListener('change', () => setBet(betInput.value));
+  betInput.addEventListener('blur', () => { if (betInput.value === '' || parseInt(betInput.value) < 1) betInput.value = bet; });
+  // 确认投注按钮
+  confirmBtn.addEventListener('click', confirmBet);
+
+  // 初始化
+  updateHUD();
+  // 初始不点亮任何洞口，需玩家确认投注后才随机亮灯
+  step();
+})();
+</script>
+
+</body>
+</html>
