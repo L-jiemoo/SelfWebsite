@@ -332,6 +332,9 @@ function initEasterEgg() {
 
 /* ---------- 彩蛋:连点页面背景 5 次 → 五颗粒子连成弹珠机入口 ---------- */
 function initPinballEgg() {
+  // 有输入框的页面(如工具箱)可用 data-egg-off 关掉这个彩蛋,避免误触跳走
+  if (document.body.hasAttribute('data-egg-off')) return
+
   const ENTRY = '/pinball-machine.html'
   const TAPS = 5
   const GAP = 1200          // 两次点击的最大间隔,超过则计数清零
