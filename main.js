@@ -308,8 +308,14 @@ function initEasterEgg() {
   }
 
   logo.addEventListener('click', (e) => {
-    e.preventDefault()
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    // 只有页内锚点(首页的 #top)才拦掉默认跳转、改成平滑滚动;
+    // 子页面(工具箱/股市)的 logo 指向 /,那是真跳转 —— 一律 preventDefault
+    // 会让「点 logo 回首页」彻底失灵,所以这里必须放行
+    const href = logo.getAttribute('href') || ''
+    if (href === '' || href.charAt(0) === '#') {
+      e.preventDefault()
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
     const now = Date.now()
     if (now - last > 1300) count = 0
     last = now
