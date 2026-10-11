@@ -1,0 +1,891 @@
+/* ============================================================
+   JieMoo.dev — 模拟股市页专有样式
+   设计令牌与通用类来自 styles.css,这里不重复声明 :root
+   ============================================================ */
+
+/* 美股配色:绿涨红跌。刻意区别于主题的青绿 --accent,免得「涨」和界面主色糊在一起。
+   只新增自己这两个变量,不复述 styles.css 里已有的令牌 */
+:root {
+  --up: #22c98a;
+  --down: #ff5b6e;
+}
+
+.mk-strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.btn-sm {
+  padding: 9px 16px;
+  font-size: 13.5px;
+}
+
+.footer-back {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  transition: color 0.18s ease;
+}
+
+.footer-back:hover {
+  color: var(--accent);
+}
+
+/* ---------------- 顶部控制条 ---------------- */
+.mk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 22px;
+  padding: 14px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--surface) 0%, rgba(11, 17, 32, 0.55) 100%);
+}
+
+.mk-clock,
+.mk-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.25;
+}
+
+.mk-clock-k {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.mk-clock-v {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+#mk-total-assets {
+  color: var(--accent);
+}
+
+.mk-speed {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(3, 6, 13, 0.6);
+}
+
+.mk-spd {
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.mk-spd:hover {
+  color: var(--text);
+}
+
+.mk-spd.is-on {
+  color: #04120f;
+  background: var(--accent);
+}
+
+.mk-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-left: auto;
+}
+
+.mk-notice {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--accent-dim);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+}
+
+/* ---------------- 顶部快讯条 ---------------- */
+.mk-ticker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(3, 6, 13, 0.5);
+  overflow: hidden;
+}
+
+.mk-ticker-tag {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-dim);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent);
+}
+
+.mk-ticker-track {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mk-ticker-track.is-fade {
+  animation: mk-tick-in 0.45s ease;
+}
+
+@keyframes mk-tick-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mk-ticker-note {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* ---------------- 两栏布局 ---------------- */
+.mk-layout {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 22px;
+  align-items: start;
+}
+
+/* ---------------- 自选列表 ---------------- */
+.mk-side {
+  position: sticky;
+  top: calc(var(--nav-h) + 20px);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(3, 6, 13, 0.4);
+}
+
+.mk-side-title {
+  margin-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.mk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mk-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.mk-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.mk-row.is-active {
+  border-color: rgba(99, 242, 211, 0.32);
+  background: var(--accent-dim);
+}
+
+.mk-row-top,
+.mk-row-bot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mk-row-name {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mk-row-code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.mk-row-title {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mk-row-price {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.mk-spark {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+}
+
+.mk-row-pct {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+/* ---------------- 报价区 ---------------- */
+.mk-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mk-quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mk-quote-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: 0.01em;
+}
+
+.mk-quote-code {
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.mk-quote-price {
+  text-align: right;
+}
+
+.mk-price {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: clamp(28px, 4.6vw, 40px);
+  line-height: 1.05;
+  color: var(--text);
+  transition: color 0.25s ease;
+}
+
+.mk-change {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.mk-up { color: var(--up); }
+.mk-down { color: var(--down); }
+.mk-flat { color: var(--muted); }
+
+/* ---------------- 关键数据 ---------------- */
+.mk-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 12px 20px;
+  padding: 16px 0;
+}
+
+.mk-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mk-stat dt {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.mk-stat dd {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mk-stats-acct {
+  padding: 0 0 16px;
+}
+
+/* ---------------- 图表 ---------------- */
+.mk-chart-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.mk-chart-info {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mk-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mk-zoom-btn {
+  min-width: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.mk-zoom-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.mk-zoom-reset {
+  font-size: 12px;
+}
+
+.mk-chart-wrap {
+  position: relative;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: #03060d;
+}
+
+#mk-chart {
+  display: block;
+  width: 100%;
+  height: 300px;
+  cursor: crosshair;
+  /* pan-y:纵向留给页面滚动,横向拖动与双指缩放由脚本接管 */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#mk-chart.is-dragging {
+  cursor: grabbing;
+}
+
+.mk-legend {
+  min-height: 20px;
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+.mk-legend b {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.mk-legend-hint {
+  opacity: 0.8;
+}
+
+/* ---------------- 交易面板 ---------------- */
+.mk-trade {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: rgba(3, 6, 13, 0.42);
+}
+
+.mk-trade-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(6, 8, 15, 0.7);
+}
+
+.mk-tab {
+  padding: 6px 20px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.mk-tab:hover {
+  color: var(--text);
+}
+
+.mk-tab[data-side='buy'].is-on {
+  color: #04120f;
+  background: var(--up);
+}
+
+.mk-tab[data-side='sell'].is-on {
+  color: #fff;
+  background: var(--down);
+}
+
+.mk-trade-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.mk-fld {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mk-fld-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mk-inp {
+  width: 148px;
+  padding: 10px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: #03060d;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mk-inp:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.mk-quick {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.mk-mini {
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.mk-mini:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+
+/* 下单按钮跟随方向变色:买入绿、卖出红 */
+#mk-submit {
+  background: var(--up);
+  color: #04120f;
+  box-shadow: 0 8px 30px rgba(34, 201, 138, 0.22);
+}
+
+#mk-submit:hover {
+  background: #45dda1;
+}
+
+#mk-submit.is-sell {
+  background: var(--down);
+  color: #fff;
+  box-shadow: 0 8px 30px rgba(255, 91, 110, 0.22);
+}
+
+#mk-submit.is-sell:hover {
+  background: #ff7385;
+}
+
+.mk-est {
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mk-msg {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.mk-msg.is-err { color: var(--warn); }
+.mk-msg.is-ok { color: var(--up); }
+
+/* ---------------- 区块与表格 ---------------- */
+.mk-block {
+  margin-top: 26px;
+}
+
+.mk-block-title {
+  margin-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.mk-table-wrap {
+  max-height: 268px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.mk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.mk-table th,
+.mk-table td {
+  padding: 9px 13px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+
+.mk-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.mk-table td.mk-num {
+  font-family: var(--font-mono);
+}
+
+.mk-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.mk-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mk-empty {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------------- 市场快讯 ---------------- */
+.mk-news-flag {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-transform: none;
+}
+
+.mk-news-theme {
+  margin-left: 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0;
+  color: var(--accent);
+  text-transform: none;
+}
+
+.mk-news-wrap {
+  max-height: 268px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.mk-news-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.mk-news-item {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 13px;
+  border-bottom: 1px solid var(--line);
+  border-left: 2px solid transparent;
+}
+
+.mk-news-list > .mk-news-item:last-child {
+  border-bottom: 0;
+}
+
+/* 命中当前选中个股板块的快讯,左侧亮一条,方便对照图上的异动 */
+.mk-news-item.is-hit {
+  border-left-color: var(--accent);
+  background: rgba(99, 242, 211, 0.05);
+}
+
+.mk-news-time {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.mk-news-head {
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.mk-news-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--accent-dim);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--accent);
+}
+
+.mk-news-sectors {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mk-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.mk-news-dir {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* ---------------- 响应式 ---------------- */
+@media (max-width: 900px) {
+  .mk-layout {
+    /* 必须用 minmax(0,1fr):纯 1fr 的最小尺寸是 min-content,
+       会被下面那排 nowrap 的自选条撑宽,导致整页横向溢出 */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .mk-side {
+    position: static;
+    min-width: 0;
+    padding: 14px 0;
+    border: 0;
+    background: none;
+  }
+
+  .mk-list {
+    flex-direction: row;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  .mk-row {
+    flex: 0 0 auto;
+    width: 178px;
+    border-color: var(--line);
+    background: rgba(3, 6, 13, 0.5);
+  }
+
+  #mk-chart {
+    height: 240px;
+  }
+
+  .mk-ticker-note {
+    display: none;
+  }
+
+  /* 窄屏:时间与方向占第一行,标题、板块标签各自换行 */
+  .mk-news-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+
+  .mk-news-time {
+    order: 1;
+  }
+
+  .mk-news-dir {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .mk-news-head {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .mk-news-sectors {
+    order: 4;
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 620px) {
+  .mk-bar {
+    padding: 12px 14px;
+  }
+
+  .mk-bar-right {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .mk-quote {
+    align-items: flex-start;
+  }
+
+  .mk-quote-price {
+    text-align: left;
+  }
+
+  .mk-stats {
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  }
+
+  .mk-trade-form {
+    align-items: stretch;
+  }
+
+  .mk-fld,
+  .mk-inp {
+    width: 100%;
+  }
+
+  .mk-quick {
+    flex: 1;
+  }
+
+  .mk-mini {
+    flex: 1;
+  }
+
+  #mk-submit {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mk-ticker {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .mk-ticker-track {
+    font-size: 12.5px;
+  }
+
+  .mk-news-item {
+    padding: 8px 11px;
+  }
+
+  .mk-news-head {
+    font-size: 13px;
+  }
+}
+
+/* ---------------- 减弱动态效果 ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  .mk-price,
+  .mk-row,
+  .mk-spd,
+  .mk-tab,
+  .mk-mini,
+  .footer-back {
+    transition: none;
+  }
+
+  .mk-ticker-track.is-fade {
+    animation: none;
+  }
+}
