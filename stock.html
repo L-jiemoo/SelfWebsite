@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="JieMoo 的模拟股市:现实 1 分钟等于股市 1 小时,10 万虚拟资金、8 只虚构标的、绿涨红跌、T+0 随时买卖;每 7 个模拟日为一个赛季,周末自动结算重置,虚构快讯驱动行情。"
+      content="JieMoo 的模拟股市:现实 1 分钟等于股市 1 小时,10 万虚拟资金、8 只虚构标的、绿涨红跌、T+0 随时买卖;每 7 个模拟日为一个赛季,周末自动结算重置,虚构快讯驱动行情。另有合约可做多做空、1×~5× 杠杆、逐仓保证金与强平。"
     />
     <meta property="og:site_name" content="JieMoo.dev" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="模拟股市 · JieMoo.dev" />
-    <meta property="og:description" content="现实 1 分钟 = 股市 1 小时。10 万虚拟资金练手,每周结算重置、虚构快讯驱动行情,全部本地生成、不联网。" />
+    <meta property="og:description" content="现实 1 分钟 = 股市 1 小时。10 万虚拟资金练手,每周结算重置、虚构快讯驱动行情;另有合约可做多做空、1×~5× 杠杆、逐仓强平。全部本地生成、不联网。" />
     <meta property="og:image" content="https://jiemoo.dpdns.org/og.png" />
     <meta property="og:url" content="https://jiemoo.dpdns.org/stock.html" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -57,7 +57,9 @@
             现实 <strong class="mk-strong">1 分钟</strong> = 股市 <strong class="mk-strong">1 小时</strong>。
             8 只虚构标的、绿涨红跌、无涨跌停、T+0 随时买卖;10 万虚拟资金,行情全部在本地生成。
             <strong class="mk-strong">7 个模拟日为一个赛季</strong>,周末自动平仓结算、行情以新开盘价重开;
-            快讯会按板块影响涨跌,全部为虚构内容。
+            快讯会按板块影响涨跌。另有一套<strong class="mk-strong">合约</strong>:可做多可做空、
+            <strong class="mk-strong">1×~5× 杠杆</strong>、逐仓保证金、按日计息,跌破维持保证金率会被强制平仓。
+            全部为虚构内容。
           </p>
         </div>
 
@@ -133,9 +135,18 @@
             </p>
 
             <div class="mk-trade">
-              <div class="mk-trade-tabs" role="group" aria-label="交易方向">
+              <div class="mk-mode" role="group" aria-label="交易类型">
+                <button class="mk-mode-btn is-on" type="button" data-mode="spot" aria-pressed="true">现货</button>
+                <button class="mk-mode-btn" type="button" data-mode="contract" aria-pressed="false">合约</button>
+              </div>
+
+              <div class="mk-trade-tabs" role="group" aria-label="现货方向" data-mode-panel="spot">
                 <button class="mk-tab is-buy" type="button" data-side="buy" aria-pressed="true">买入</button>
                 <button class="mk-tab" type="button" data-side="sell" aria-pressed="false">卖出</button>
+              </div>
+              <div class="mk-trade-tabs" role="group" aria-label="合约方向" data-mode-panel="contract" hidden>
+                <button class="mk-ctab is-buy" type="button" data-cside="long" aria-pressed="true">开多</button>
+                <button class="mk-ctab" type="button" data-cside="short" aria-pressed="false">开空</button>
               </div>
 
               <div class="mk-trade-form">
@@ -143,6 +154,12 @@
                   <span class="mk-fld-label">数量(股)</span>
                   <input class="mk-inp" type="number" id="mk-qty" min="1" step="1" value="10" inputmode="numeric" />
                 </label>
+                <div class="mk-lev" role="group" aria-label="杠杆倍数" data-mode-panel="contract" hidden>
+                  <button class="mk-lev-btn is-on" type="button" data-lev="1" aria-pressed="true">1×</button>
+                  <button class="mk-lev-btn" type="button" data-lev="2" aria-pressed="false">2×</button>
+                  <button class="mk-lev-btn" type="button" data-lev="3" aria-pressed="false">3×</button>
+                  <button class="mk-lev-btn" type="button" data-lev="5" aria-pressed="false">5×</button>
+                </div>
                 <div class="mk-quick">
                   <button class="mk-mini" type="button" data-frac="0.25">1/4</button>
                   <button class="mk-mini" type="button" data-frac="0.5">1/2</button>
@@ -185,6 +202,32 @@
                 </table>
               </div>
               <p class="mk-empty" id="mk-hold-empty">还没有持仓,先买一点试试。</p>
+            </div>
+
+            <div class="mk-block">
+              <p class="mk-block-title">
+                合约持仓
+                <span class="mk-news-flag">逐仓 · 1×~5×</span>
+              </p>
+              <div class="mk-table-wrap">
+                <table class="mk-table">
+                  <thead>
+                    <tr>
+                      <th>标的</th>
+                      <th>方向</th>
+                      <th>数量</th>
+                      <th>开仓价</th>
+                      <th>现价</th>
+                      <th>保证金</th>
+                      <th>强平价</th>
+                      <th>浮动盈亏</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mk-cl-body"></tbody>
+                </table>
+              </div>
+              <p class="mk-empty" id="mk-cl-empty">还没有合约仓。上面切到「合约」,可选 1×~5× 做多或做空;保证金不足会被强制平仓。</p>
             </div>
 
             <div class="mk-block">

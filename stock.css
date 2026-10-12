@@ -15,6 +15,12 @@
   font-weight: 600;
 }
 
+/* .mk-trade-tabs / .mk-lev 都是 inline-flex,浏览器默认的 hidden 会被 display 覆盖,
+   所以必须显式声明一条 —— 否则「现货/合约」面板切换不生效 */
+[hidden] {
+  display: none !important;
+}
+
 .btn-sm {
   padding: 9px 16px;
   font-size: 13.5px;
@@ -324,6 +330,10 @@
 .mk-up { color: var(--up); }
 .mk-down { color: var(--down); }
 .mk-flat { color: var(--muted); }
+.mk-warn { color: var(--warn); }
+
+/* 强平价逼近现价时的告警色 */
+.mk-table td.is-near { color: var(--warn); }
 
 /* ---------------- 关键数据 ---------------- */
 .mk-stats {
@@ -347,6 +357,8 @@
 }
 
 .mk-stat dd {
+  /* <dd> 默认带 40px 左缩进,不清掉会把窄列里的数字挤成省略号 */
+  margin: 0;
   font-family: var(--font-mono);
   font-size: 14px;
   color: var(--text);
@@ -463,7 +475,8 @@
   background: rgba(6, 8, 15, 0.7);
 }
 
-.mk-tab {
+.mk-tab,
+.mk-ctab {
   padding: 6px 20px;
   border-radius: 999px;
   font-size: 13.5px;
@@ -472,18 +485,97 @@
   transition: color 0.18s ease, background 0.18s ease;
 }
 
-.mk-tab:hover {
+.mk-tab:hover,
+.mk-ctab:hover {
   color: var(--text);
 }
 
-.mk-tab[data-side='buy'].is-on {
+.mk-tab[data-side='buy'].is-on,
+.mk-ctab[data-cside='long'].is-on {
   color: #04120f;
   background: var(--up);
 }
 
-.mk-tab[data-side='sell'].is-on {
+.mk-tab[data-side='sell'].is-on,
+.mk-ctab[data-cside='short'].is-on {
   color: #fff;
   background: var(--down);
+}
+
+/* 现货 / 合约 模式切换 */
+.mk-mode {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(6, 8, 15, 0.7);
+}
+
+.mk-mode-btn {
+  padding: 5px 18px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.mk-mode-btn:hover {
+  color: var(--text);
+}
+
+.mk-mode-btn.is-on {
+  color: #06080f;
+  background: var(--accent);
+}
+
+/* 杠杆倍数:仿顶部速度按钮的观感 */
+.mk-lev {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: rgba(6, 8, 15, 0.7);
+}
+
+.mk-lev-btn {
+  padding: 8px 13px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: color 0.18s ease, background 0.18s ease;
+}
+
+.mk-lev-btn:hover {
+  color: var(--text);
+}
+
+.mk-lev-btn.is-on {
+  color: #06080f;
+  background: var(--accent-2);
+}
+
+/* 合约行内的「平仓」按钮 */
+.mk-close {
+  padding: 5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+.mk-close:hover {
+  color: var(--warn);
+  border-color: var(--warn);
+  background: rgba(255, 181, 71, 0.12);
 }
 
 .mk-trade-form {
@@ -851,6 +943,15 @@
     flex: 1;
   }
 
+  .mk-lev {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  .mk-lev-btn {
+    flex: 1;
+  }
+
   #mk-submit {
     width: 100%;
     justify-content: center;
@@ -880,6 +981,10 @@
   .mk-row,
   .mk-spd,
   .mk-tab,
+  .mk-ctab,
+  .mk-mode-btn,
+  .mk-lev-btn,
+  .mk-close,
   .mk-mini,
   .footer-back {
     transition: none;

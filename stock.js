@@ -33,6 +33,23 @@
   const NEWS_VOL_LO = 0.5
   const NEWS_VOL_HI = 3
 
+  /* 合约:可选倍数、维持保证金率、每模拟日按名义价值计的融资/资金费。
+     逐仓 —— 亏损以保证金为限,所以整账户不会穿仓为负 */
+  const LEVERAGES = [1, 2, 3, 5]
+  const MM_RATE = 0.005 // 维持保证金率 0.5%
+  const CONTRACT_RATE_DAY = 0.0006 // 每模拟日的资金费
+
+  /* 流水方向的显示文案与配色(现货沿用 buy/sell;合约用 openL/openS/closeL/closeS/liq) */
+  const TRADE_KIND = {
+    buy: { label: '买入', cls: 'mk-up' },
+    sell: { label: '卖出', cls: 'mk-down' },
+    openL: { label: '开多', cls: 'mk-up' },
+    openS: { label: '开空', cls: 'mk-down' },
+    closeL: { label: '平多', cls: 'mk-down' },
+    closeS: { label: '平空', cls: 'mk-up' },
+    liq: { label: '强平', cls: 'mk-warn' },
+  }
+
   /* 图表几何:自动铺满时每根占 7px;放大到极限时每根约 34px */
   const CHART_SLOT = 7
   const CHART_MAX_SLOT = 34
@@ -167,6 +184,7 @@
   let blotterDirty = true
   let newsDirty = true
   let rolledThisRun = false // 本次补算是否跨过周界(用于提示)
+  let liqThisRun = 0 // 本次(打开页面以来)发生的强平次数,用于汇总提示
   let hoverT = null
   let noticeTimer = 0
   let drag = null
@@ -344,6 +362,10 @@
       delete state.positions[s.code]
     }
 
+    // 合约同样按最后价结算(与现货的「赛季结算」保持一致) —— 逐仓,只返还 max(0, 保证金 + 浮盈)
+    const codes = Object.keys(state.contracts)
+    for (let i = 0; i < codes.length; i++) settleContract(codes[i], 'week')
+
     for (let i = 0; i < state.stocks.length; i++) {
       const s = state.stocks[i]
       const gap = (newsRng.next() * 2 - 1) * 0.03
@@ -408,6 +430,10 @@
       cash: INIT_CASH,
       realized: 0,
       positions: {},
+      contracts: {},
+      mode: 'spot',
+      cside: 'long',
+      lev: 1,
       trades: [],
       news: [],
       nextNewsAbs: 720,
@@ -467,6 +493,10 @@
         }
         c.v += Math.round(s.base * (s.hourFactor || 1) * (0.45 + rng.next() * 1.1))
       }
+
+      // 合约:每模拟日按名义价值收资金费;之后逐分钟盯市,跌破维持保证金率就强平
+      if (abs % MIN_PER_DAY === 0) chargeInterest()
+      if (hasContracts()) checkLiquidation()
     }
     state.rngState = rng.state()
   }
@@ -538,18 +568,125 @@
   }
 
   function totalAssets() {
-    return state.cash + marketValue()
+    return state.cash + marketValue() + contractEquity()
   }
 
   function maxBuyShares(s) {
     return Math.floor(state.cash / s.price)
   }
 
+  /* ---------------- 合约(逐仓、单向) ---------------- */
+  function stockOf(code) {
+    for (let i = 0; i < state.stocks.length; i++) {
+      if (state.stocks[i].code === code) return state.stocks[i]
+    }
+    return null
+  }
+
+  /* 浮动盈亏:多单 = (现价-开仓)*数量,空单取反 */
+  function contractPnl(pos, price) {
+    return (price - pos.entry) * pos.size * pos.dir
+  }
+
+  /* 逐仓保证金率:(保证金 + 浮动盈亏) / 名义价值 */
+  function contractMr(pos, price) {
+    const notional = pos.entry * pos.size
+    return notional > 0 ? (pos.margin + contractPnl(pos, price)) / notional : 0
+  }
+
+  /* 强平价:令「保证金 + 浮盈 = MM_RATE * 名义价值」解出。
+     开仓时(pos.margin = notional / lev)退化成 多: entry*(1 - 1/lev + MM)、空: entry*(1 + 1/lev - MM) */
+  function liqPriceOf(pos) {
+    if (pos.size <= 0) return 0
+    const notional = pos.entry * pos.size
+    const guard = (pos.margin - MM_RATE * notional) / pos.size
+    return pos.dir > 0 ? pos.entry - guard : pos.entry + guard
+  }
+
+  /* 合约总权益:Σ(保证金 + 浮动盈亏)。逐仓下每项 ≥ 0,所以整账户不会穿仓为负 */
+  function contractEquity() {
+    let e = 0
+    for (const code in state.contracts) {
+      const pos = state.contracts[code]
+      const s = stockOf(code)
+      if (pos && s) e += pos.margin + contractPnl(pos, s.price)
+    }
+    return e
+  }
+
+  /* 已冻结的保证金合计 */
+  function contractMarginTotal() {
+    let m = 0
+    for (const code in state.contracts) {
+      const pos = state.contracts[code]
+      if (pos) m += pos.margin
+    }
+    return m
+  }
+
+  function hasContracts() {
+    for (const code in state.contracts) {
+      const p = state.contracts[code]
+      if (p && p.size > 0) return true
+    }
+    return false
+  }
+
+  /* 当前可用现金在 lev 倍下能开的最大股数 */
+  function maxOpenSize(s) {
+    return Math.floor((state.cash * state.lev) / s.price)
+  }
+
+  /* 按现价平掉一个合约仓,结算现金与已实现盈亏,返回本次盈亏。
+     只改状态 + 记流水,不碰 DOM/存档 —— 所以 tick 内(含离线补算)可以安全调用。
+     reason: 'manual' 手平 / 'liq' 强平 / 'week' 周末结算 */
+  function settleContract(code, reason) {
+    const pos = state.contracts[code]
+    if (!pos || pos.size <= 0) return 0
+    const s = stockOf(code)
+    const price = s ? s.price : pos.entry
+    const pnl = round2(contractPnl(pos, price))
+    const refund = round2(Math.max(0, pos.margin + pnl)) // 逐仓:亏损以保证金为限,不会穿仓
+    state.cash = round2(state.cash + refund)
+    state.realized = round2(state.realized + pnl)
+    const side = reason === 'liq' ? 'liq' : pos.dir > 0 ? 'closeL' : 'closeS'
+    pushTrade(side, s, price, pos.size, refund, reason === 'week')
+    delete state.contracts[code]
+    return pnl
+  }
+
+  /* 每模拟日按名义价值收资金费,直接从该仓保证金里扣(保证金被侵蚀 → 强平价向开仓价靠拢) */
+  function chargeInterest() {
+    for (const code in state.contracts) {
+      const pos = state.contracts[code]
+      if (!pos || pos.size <= 0) continue
+      pos.margin = round2(pos.margin - pos.entry * pos.size * CONTRACT_RATE_DAY)
+    }
+  }
+
+  /* 逐分钟盯市:保证金率跌破维持线就按现价强平 */
+  function checkLiquidation() {
+    const codes = Object.keys(state.contracts)
+    for (let i = 0; i < codes.length; i++) {
+      const code = codes[i]
+      const pos = state.contracts[code]
+      if (!pos || pos.size <= 0) continue
+      const s = stockOf(code)
+      if (!s) continue
+      const notional = pos.entry * pos.size
+      if (pos.margin <= 0 || pos.margin + contractPnl(pos, s.price) <= MM_RATE * notional) {
+        settleContract(code, 'liq')
+        liqThisRun++
+        blotterDirty = true
+      }
+    }
+  }
+
   /* ---------------- 存档 ---------------- */
   function save() {
     try {
       const payload = {
-        v: 2,
+        v: 3,
         seed: state.seed,
         rngState: state.rngState,
         simMinutes: state.simMinutes,
@@ -559,6 +696,11 @@
         cash: state.cash,
         realized: state.realized,
         positions: state.positions,
+        // 合约:逐仓保证金会随利息被扣减,必须整仓持久化
+        contracts: state.contracts,
+        mode: state.mode,
+        cside: state.cside,
+        lev: state.lev,
         trades: state.trades,
         news: state.news,
         nextNewsAbs: state.nextNewsAbs,
@@ -580,6 +722,31 @@
     }
   }
 
+  /* 合约存档校验:方向/数量/开仓价/保证金必须是正数,倍数须在可选集合内;非法条目直接丢弃 */
+  function sanitizeContracts(raw) {
+    const out = {}
+    if (!raw || typeof raw !== 'object') return out
+    for (const code in raw) {
+      const c = raw[code]
+      if (!c || typeof c !== 'object') continue
+      if (!STOCKS.some((def) => def.code === code)) continue // 不认识标的代码的条目丢掉,免得永远平不掉
+      const dir = c.dir === -1 ? -1 : c.dir === 1 ? 1 : 0
+      const size = Math.floor(Number(c.size))
+      const entry = Number(c.entry)
+      const margin = Number(c.margin)
+      if (dir !== 0 && size > 0 && isFinite(entry) && entry > 0 && isFinite(margin) && margin > 0) {
+        out[code] = {
+          dir: dir,
+          size: size,
+          entry: entry,
+          lev: LEVERAGES.indexOf(c.lev) >= 0 ? c.lev : 1,
+          margin: margin,
+        }
+      }
+    }
+    return out
+  }
+
   function hydrate(saved) {
     const st = freshState(0)
     st.seed = saved.seed >>> 0
@@ -590,6 +757,10 @@
     st.cash = typeof saved.cash === 'number' ? saved.cash : INIT_CASH
     st.realized = typeof saved.realized === 'number' ? saved.realized : 0
     st.positions = saved.positions && typeof saved.positions === 'object' ? saved.positions : {}
+    st.contracts = sanitizeContracts(saved.contracts)
+    st.mode = saved.mode === 'contract' ? 'contract' : 'spot'
+    st.cside = saved.cside === 'short' ? 'short' : 'long'
+    st.lev = LEVERAGES.indexOf(saved.lev) >= 0 ? saved.lev : 1
     st.trades = Array.isArray(saved.trades) ? saved.trades.slice(0, MAX_TRADES) : []
     st.news = Array.isArray(saved.news) ? saved.news.slice(0, NEWS_CAP + 24) : []
     st.newsRngState =
@@ -628,13 +799,14 @@
 
   function load() {
     rolledThisRun = false
+    liqThisRun = 0
     let saved = null
     try {
       const raw = localStorage.getItem(STORE_KEY)
       if (raw) {
         const parsed = JSON.parse(raw)
-        // v1 老存档继续可用(缺的新字段由 hydrate 补默认值),只对未来的周界结算,不回溯清仓
-        if (parsed && (parsed.v === 1 || parsed.v === 2)) saved = parsed
+        // v1/v2 老存档继续可用(缺的新字段由 hydrate 补默认值),只对未来的周界结算,不回溯清仓
+        if (parsed && (parsed.v === 1 || parsed.v === 2 || parsed.v === 3)) saved = parsed
       }
     } catch (e) {
       saved = null
@@ -680,10 +852,11 @@
     resetView()
     blotterDirty = true
     newsDirty = true
+    liqThisRun = 0
     tickerIdx = 0
     buildList()
     applySpeed()
-    applySide()
+    applyMode()
     render()
     msg('账户已重置:资金回到 ' + money(INIT_CASH) + ',行情以新种子重新开始。', 'ok')
   }
@@ -715,12 +888,19 @@
     els.holdBody = document.getElementById('mk-hold-body')
     els.holdEmpty = document.getElementById('mk-hold-empty')
     els.holdWrap = els.holdBody.closest('.mk-table-wrap')
+    els.clBody = document.getElementById('mk-cl-body')
+    els.clEmpty = document.getElementById('mk-cl-empty')
+    els.clWrap = els.clBody.closest('.mk-table-wrap')
     els.acct = document.getElementById('mk-acct')
     els.blotterBody = document.getElementById('mk-blotter-body')
     els.blotterEmpty = document.getElementById('mk-blotter-empty')
     els.blotterWrap = els.blotterBody.closest('.mk-table-wrap')
     els.speedBtns = Array.prototype.slice.call(document.querySelectorAll('.mk-spd'))
     els.tabs = Array.prototype.slice.call(document.querySelectorAll('.mk-tab'))
+    els.cTabs = Array.prototype.slice.call(document.querySelectorAll('.mk-ctab'))
+    els.levBtns = Array.prototype.slice.call(document.querySelectorAll('.mk-lev-btn'))
+    els.modeBtns = Array.prototype.slice.call(document.querySelectorAll('.mk-mode-btn'))
+    els.modePanels = Array.prototype.slice.call(document.querySelectorAll('[data-mode-panel]'))
     els.quick = Array.prototype.slice.call(document.querySelectorAll('.mk-mini'))
 
     // 指标区固定 6 项,先建好壳再逐帧填值
@@ -868,6 +1048,7 @@
 
     renderLegend()
     renderHold()
+    renderContracts()
     renderAccount()
     renderBlotter()
     renderNews()
@@ -931,13 +1112,62 @@
     els.holdBody.innerHTML = html
   }
 
+  /* 合约持仓表。跟着每帧重绘(和 renderHold 一样),所以浮盈/强平价都是实时的 */
+  function renderContracts() {
+    if (!els.clBody) return
+    const rows = []
+    state.stocks.forEach((s) => {
+      const pos = state.contracts[s.code]
+      if (!pos || pos.size <= 0) return
+      rows.push({
+        s: s,
+        pos: pos,
+        pnl: contractPnl(pos, s.price),
+        notional: pos.entry * pos.size,
+        mr: contractMr(pos, s.price),
+        liq: liqPriceOf(pos),
+      })
+    })
+
+    els.clEmpty.hidden = rows.length > 0
+    els.clWrap.hidden = rows.length === 0
+    let html = ''
+    rows.forEach((r) => {
+      const dirCls = r.pnl > 0 ? 'mk-up' : r.pnl < 0 ? 'mk-down' : 'mk-flat'
+      const pnlPct = r.notional > 0 ? (r.pnl / r.notional) * 100 : 0
+      // 保证金率低于 5% 时把强平价标黄,提示危险
+      const near = r.mr < 0.05
+      html +=
+        '<tr>' +
+        '<td>' + r.s.code + ' <span class="mk-flat">' + r.s.name + '</span></td>' +
+        '<td class="' + (r.pos.dir > 0 ? 'mk-up' : 'mk-down') + '">' +
+        (r.pos.dir > 0 ? '多' : '空') + ' <span class="mk-flat">' + r.pos.lev + '×</span></td>' +
+        '<td class="mk-num">' + fmtNum(r.pos.size, 0) + '</td>' +
+        '<td class="mk-num">' + price2(r.pos.entry) + '</td>' +
+        '<td class="mk-num">' + price2(r.s.price) + '</td>' +
+        '<td class="mk-num">' + money(r.pos.margin) + '</td>' +
+        '<td class="mk-num' + (near ? ' is-near' : '') + '">' + price2(r.liq) + '</td>' +
+        '<td class="mk-num ' + dirCls + '">' + (r.pnl > 0 ? '+' : '') + money(r.pnl) +
+        ' <span class="mk-flat">(' + (pnlPct > 0 ? '+' : '') + pnlPct.toFixed(2) + '%)</span></td>' +
+        '<td class="mk-num"><button class="mk-close" type="button" data-close="' + r.s.code + '">平仓</button></td>' +
+        '</tr>'
+    })
+    els.clBody.innerHTML = html
+  }
+
   function renderAccount() {
     const mv = marketValue()
-    const total = state.cash + mv
+    const cm = contractMarginTotal()
+    const ce = contractEquity()
+    const cpnl = ce - cm // 合约浮动盈亏合计
+    const total = state.cash + mv + ce
     const totalPnl = total - INIT_CASH
+    // 净资产 = 顶部「总资产」那栏,这里不重复,只列构成与盈亏
     const items = [
       ['可用现金', money(state.cash), 0],
-      ['持仓市值', money(mv), 0],
+      ['现货市值', money(mv), 0],
+      ['合约保证金', money(cm), 0],
+      ['合约浮动盈亏', (cpnl > 0 ? '+' : '') + money(cpnl), cpnl],
       ['已实现盈亏', (state.realized > 0 ? '+' : '') + money(state.realized), state.realized],
       ['总盈亏', (totalPnl > 0 ? '+' : '') + money(totalPnl) + '  (' + (totalPnl >= 0 ? '+' : '') + ((totalPnl / INIT_CASH) * 100).toFixed(2) + '%)', totalPnl],
     ]
@@ -958,8 +1188,9 @@
     let html = ''
     state.trades.forEach((tr) => {
       const time = fmtAbs(tr.abs)
-      const dir = tr.side === 'buy' ? 'mk-up' : 'mk-down'
-      const label = tr.side === 'buy' ? '买入' : tr.auto ? '周末平仓' : '卖出'
+      const k = TRADE_KIND[tr.side] || { label: '成交', cls: 'mk-flat' }
+      const dir = tr.auto ? 'mk-down' : k.cls
+      const label = tr.auto ? '周末平仓' : k.label
       html +=
         '<tr>' +
         '<td class="mk-num mk-flat">' + time + '</td>' +
@@ -1064,12 +1295,34 @@
     }, 4500)
   }
 
+  /* 按当前输入推出的合约仓(含同向加仓的加权合并),用于预估展示与开仓校验 */
+  function previewContract(s, qty) {
+    const exist = state.contracts[s.code]
+    const has = exist && exist.size > 0
+    const dir = has ? exist.dir : state.cside === 'short' ? -1 : 1
+    const lev = has ? exist.lev : state.lev
+    const baseSize = has ? exist.size : 0
+    const baseEntry = has ? exist.entry : 0
+    const size = baseSize + qty
+    const entry = round4((baseEntry * baseSize + s.price * qty) / size)
+    const margin = round2((entry * size) / lev)
+    return { dir: dir, size: size, entry: entry, lev: lev, margin: margin, has: has }
+  }
+
   function updateEstimate() {
     if (!els.est) return
     const s = cur()
     const qty = Math.floor(Number(els.qty.value))
     if (!isFinite(qty) || qty <= 0) {
-      els.est.textContent = state.side === 'buy' ? '预估金额 ¥0.00' : '预估到账 ¥0.00'
+      if (state.mode === 'contract') els.est.textContent = '预估保证金 ¥0.00'
+      else els.est.textContent = state.side === 'buy' ? '预估金额 ¥0.00' : '预估到账 ¥0.00'
+      return
+    }
+    if (state.mode === 'contract') {
+      const pv = previewContract(s, qty)
+      els.est.textContent =
+        (pv.dir > 0 ? '开多 ' : '开空 ') + pv.lev + '× · 名义 ' + money(pv.entry * pv.size) +
+        ' · 保证金 ' + money(pv.margin) + ' · 强平价 ' + price2(liqPriceOf(pv))
       return
     }
     const amt = round2(qty * s.price)
@@ -1314,7 +1567,63 @@
     els.msg.hidden = false
   }
 
+  /* 合约开仓 / 加仓。同标的单向;加仓沿用原仓倍数,避免半路改倍数把保证金算乱 */
+  function submitContract() {
+    const s = cur()
+    const qty = Math.floor(Number(els.qty.value))
+    if (!isFinite(qty) || qty <= 0) {
+      msg('请输入正整数股数。', 'err')
+      return
+    }
+    const dir = state.cside === 'short' ? -1 : 1
+    const exist = state.contracts[s.code]
+    if (exist && exist.size > 0 && exist.dir !== dir) {
+      msg('当前持有 ' + s.name + ' 的' + (exist.dir > 0 ? '多' : '空') + '头,请先平仓再反向开仓。', 'err')
+      return
+    }
+    const pv = previewContract(s, qty)
+    const frozen = round2(pv.margin - (exist ? exist.margin : 0))
+    if (frozen > state.cash + 1e-9) {
+      msg('保证金不足,最多可开 ' + fmtNum(maxOpenSize(s), 0) + ' 股。', 'err')
+      return
+    }
+    state.cash = round2(state.cash - frozen)
+    state.contracts[s.code] = { dir: pv.dir, size: pv.size, entry: pv.entry, lev: pv.lev, margin: pv.margin }
+    pushTrade(pv.dir > 0 ? 'openL' : 'openS', s, s.price, qty, round2(s.price * qty))
+    msg(
+      (pv.dir > 0 ? '开多' : '开空') + ' ' + s.name + ' ' + fmtNum(qty, 0) + ' 股 @ ' + price2(s.price) +
+        ' · ' + pv.lev + '× · 冻结保证金 ' + money(frozen) +
+        (pv.has ? '(加仓至 ' + fmtNum(pv.size, 0) + ' 股,均价 ' + price2(pv.entry) + ')' : '') + '。',
+      'ok'
+    )
+    save()
+    render()
+  }
+
+  /* 一键全平某个合约仓 */
+  function closeContract(code) {
+    const pos = state.contracts[code]
+    if (!pos || pos.size <= 0) return
+    const s = stockOf(code)
+    const price = s ? s.price : pos.entry
+    const pnl = round2(contractPnl(pos, price))
+    const refund = round2(Math.max(0, pos.margin + pnl))
+    settleContract(code, 'manual')
+    msg(
+      '已平掉 ' + (s ? s.name : code) + ' ' + (pos.dir > 0 ? '多' : '空') + ' ' + fmtNum(pos.size, 0) +
+        ' 股 @ ' + price2(price) + ',返还 ' + money(refund) + ',本次' +
+        (pnl >= 0 ? '盈利 ' : '亏损 ') + money(Math.abs(pnl)) + '。',
+      'ok'
+    )
+    save()
+    render()
+  }
+
   function submitOrder() {
+    if (state.mode === 'contract') {
+      submitContract()
+      return
+    }
     const s = cur()
     const qty = Math.floor(Number(els.qty.value))
     if (!isFinite(qty) || qty <= 0) {
@@ -1365,18 +1674,32 @@
 
   function applyQuick(frac) {
     const s = cur()
-    let qty = 0
-    if (state.side === 'buy') {
-      const max = maxBuyShares(s)
-      qty = frac >= 1 ? max : Math.floor(max * frac)
+    let max = 0
+    if (state.mode === 'contract') {
+      max = maxOpenSize(s)
+    } else if (state.side === 'buy') {
+      max = maxBuyShares(s)
     } else {
       const pos = positionOf(s.code)
-      const max = pos ? pos.shares : 0
-      qty = frac >= 1 ? max : Math.floor(max * frac)
+      max = pos ? pos.shares : 0
     }
-    if (qty < 1 && (state.side === 'sell' ? positionOf(s.code) : maxBuyShares(s) > 0)) qty = 1
+    let qty = frac >= 1 ? max : Math.floor(max * frac)
+    if (qty < 1 && max > 0) qty = 1
     els.qty.value = String(qty)
     updateEstimate()
+  }
+
+  function applyMode() {
+    els.modeBtns.forEach((b) => {
+      const on = b.dataset.mode === state.mode
+      b.classList.toggle('is-on', on)
+      b.setAttribute('aria-pressed', on ? 'true' : 'false')
+    })
+    // 现货组/合约组/倍数组靠 data-mode-panel 统一显隐
+    els.modePanels.forEach((p) => {
+      p.hidden = p.dataset.modePanel !== state.mode
+    })
+    applySide()
   }
 
   function applySide() {
@@ -1385,8 +1708,23 @@
       t.classList.toggle('is-on', on)
       t.setAttribute('aria-pressed', on ? 'true' : 'false')
     })
-    els.submit.textContent = state.side === 'buy' ? '买入' : '卖出'
-    els.submit.classList.toggle('is-sell', state.side === 'sell')
+    els.cTabs.forEach((t) => {
+      const on = t.dataset.cside === state.cside
+      t.classList.toggle('is-on', on)
+      t.setAttribute('aria-pressed', on ? 'true' : 'false')
+    })
+    els.levBtns.forEach((b) => {
+      const on = Number(b.dataset.lev) === state.lev
+      b.classList.toggle('is-on', on)
+      b.setAttribute('aria-pressed', on ? 'true' : 'false')
+    })
+    if (state.mode === 'contract') {
+      els.submit.textContent = state.cside === 'short' ? '开空' : '开多'
+      els.submit.classList.toggle('is-sell', state.cside === 'short')
+    } else {
+      els.submit.textContent = state.side === 'buy' ? '买入' : '卖出'
+      els.submit.classList.toggle('is-sell', state.side === 'sell')
+    }
     updateEstimate()
   }
 
@@ -1440,6 +1778,37 @@
         applySide()
         save()
       })
+    })
+
+    els.modeBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        state.mode = b.dataset.mode === 'contract' ? 'contract' : 'spot'
+        applyMode()
+        save()
+      })
+    })
+
+    els.cTabs.forEach((t) => {
+      t.addEventListener('click', () => {
+        state.cside = t.dataset.cside === 'short' ? 'short' : 'long'
+        applySide()
+        save()
+      })
+    })
+
+    els.levBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        state.lev = Number(b.dataset.lev)
+        applySide()
+        save()
+      })
+    })
+
+    // 合约表「平仓」按钮:行是每帧重建的,所以用事件委托
+    els.clBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('.mk-close')
+      if (!btn) return
+      closeContract(btn.dataset.close)
     })
 
     els.quick.forEach((b) => {
@@ -1619,7 +1988,7 @@
   function showNotice(run, rolled) {
     if (!els.notice) return
     const parts = []
-    if (rolled) parts.push('跨过了一个模拟周末,持仓已按收盘价自动平仓、行情重新开盘')
+    if (rolled) parts.push('跨过了一个模拟周末,现货与合约都已按收盘价自动平仓、行情重新开盘')
     if (run > 0) {
       const hours = Math.floor(run / 60)
       const mins = run % 60
@@ -1629,6 +1998,7 @@
       if (run >= CATCHUP_CAP) t += '(已按上限补算最多 2 个模拟日)'
       parts.push(t)
     }
+    if (liqThisRun > 0) parts.push('期间有 ' + liqThisRun + ' 个合约仓位因保证金不足被强制平仓')
     if (!parts.length) return
     els.notice.textContent = parts.join('。') + '。'
     els.notice.hidden = false
@@ -1648,7 +2018,7 @@
     const caughtUp = load()
     buildList()
     applySpeed()
-    applySide()
+    applyMode()
     bindEvents()
 
     lastFrame = Date.now()
