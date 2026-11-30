@@ -118,156 +118,11 @@ function initNav() {
   })
 }
 
-/* ---------- 彩蛋:连点顶部 Logo 10 次 ---------- */
-function easeOutCubic(t) {
-  return 1 - Math.pow(1 - t, 3)
-}
-
-/* 把「JieMoo」文字渲染到离屏画布,采样出粒子目标点。
-   字号会按实际文字宽度缩放,确保任何屏幕宽度下文字都完整落在画布内。 */
-function sampleTextTargets(W, H) {
-  const tmp = document.createElement('canvas')
-  tmp.width = W
-  tmp.height = H
-  const tctx = tmp.getContext('2d')
-  const text = 'JieMoo'
-  let size = Math.min(W * 0.8, H * 0.55)
-  tctx.font = `700 ${size}px "Chakra Petch", sans-serif`
-  size = Math.min(size, (size * W * 0.92) / tctx.measureText(text).width)
-  tctx.font = `700 ${size}px "Chakra Petch", sans-serif`
-  tctx.fillStyle = '#fff'
-  tctx.textAlign = 'center'
-  tctx.textBaseline = 'middle'
-  tctx.fillText(text, W / 2, H * 0.5)
-
-  const data = tctx.getImageData(0, 0, W, H).data
-  const stride = Math.max(2, Math.round(Math.sqrt((W * H) / 120000)))
-  const pts = []
-  for (let y = 0; y < H; y += stride) {
-    for (let x = 0; x < W; x += stride) {
-      if (data[(y * W + x) * 4 + 3] > 128) pts.push({ x, y })
-    }
-  }
-  let out = pts
-  while (out.length > 2600) {
-    const half = []
-    for (let i = 0; i < out.length; i += 2) half.push(out[i])
-    out = half
-  }
-  return out
-}
-
-function launchEgg(reduce) {
-  if (document.getElementById('egg-overlay')) return
-
-  const overlay = document.createElement('div')
-  overlay.id = 'egg-overlay'
-  overlay.style.cssText =
-    'position:fixed;inset:0;z-index:9999;pointer-events:none;transition:opacity 0.8s ease;'
-  const canvas = document.createElement('canvas')
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;'
-  overlay.appendChild(canvas)
-  document.body.appendChild(overlay)
-
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  canvas.width = window.innerWidth * dpr
-  canvas.height = window.innerHeight * dpr
-  const ctx = canvas.getContext('2d')
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-  const W = window.innerWidth
-  const H = window.innerHeight
-
-  const targets = sampleTextTargets(W, H)
-  const fillerN = reduce ? 0 : Math.max(600, Math.min(1600, Math.round((W * H) / 900)))
-  const parts = []
-
-  for (const t of targets) {
-    parts.push({
-      role: 'text',
-      x: reduce ? t.x : Math.random() * W,
-      y: reduce ? t.y : Math.random() * H,
-      tx: t.x,
-      ty: t.y,
-      from: null,
-      delay: reduce ? 0 : Math.random() * 1200,
-      base: 0.95,
-      r: 2.2,
-    })
-  }
-  for (let i = 0; i < fillerN; i++) {
-    parts.push({
-      role: 'filler',
-      x: Math.random() * W,
-      y: Math.random() * H,
-      vx: (Math.random() - 0.5) * 1.2,
-      vy: (Math.random() - 0.5) * 1.2,
-      delay: Math.random() * 1200,
-      base: 0.55,
-      r: 1.4,
-    })
-  }
-
-  const FILL = reduce ? 0 : 1400
-  const DISSOLVE = reduce ? 0 : 1600
-  const HOLD = reduce ? 1500 : 2200
-  const total = FILL + DISSOLVE + HOLD
-  const start = performance.now()
-
-  function draw(now) {
-    const t = now - start
-    if (t >= total) {
-      overlay.style.opacity = '0'
-      overlay.addEventListener('transitionend', () => overlay.remove(), { once: true })
-      return
-    }
-
-    ctx.clearRect(0, 0, W, H)
-    const q = (t - FILL) / (DISSOLVE || 1)
-
-    for (const p of parts) {
-      let a = 0
-
-      if (t < FILL) {
-        // 阶段一:粒子逐渐亮起,铺满屏幕
-        const fp = Math.min(1, Math.max(0, (t - p.delay) / FILL))
-        p.x += p.vx || 0
-        p.y += p.vy || 0
-        a = p.base * easeOutCubic(fp)
-      } else if (p.role === 'text') {
-        // 阶段二:文字粒子向目标汇聚,留下「JieMoo」
-        if (p.from === null) p.from = { x: p.x, y: p.y }
-        const k = DISSOLVE > 0 ? easeOutCubic(Math.min(1, q)) : 1
-        p.x = p.from.x + (p.tx - p.from.x) * k
-        p.y = p.from.y + (p.ty - p.from.y) * k
-        const tw = Math.sin(now * 0.003 + p.tx * 0.01) * 0.06
-        a = p.base * (0.92 + tw)
-      } else {
-        // 填充粒子渐隐消散
-        const k = DISSOLVE > 0 ? Math.min(1, q) : 1
-        p.x += p.vx
-        p.y += p.vy
-        a = p.base * (1 - k)
-      }
-
-      if (a <= 0.01) continue
-      ctx.beginPath()
-      if (p.role === 'text') {
-        ctx.shadowColor = 'rgba(99, 242, 211, 0.6)'
-        ctx.shadowBlur = 10
-        ctx.fillStyle = `rgba(99, 242, 211, ${a})`
-      } else {
-        ctx.shadowBlur = 0
-        ctx.fillStyle = `rgba(190, 205, 235, ${a})`
-      }
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
-      ctx.fill()
-    }
-    ctx.shadowBlur = 0
-    requestAnimationFrame(draw)
-  }
-
-  requestAnimationFrame(draw)
+/* ---------- 彩蛋:连点顶部 Logo 10 次 → 悬挂工牌 ----------
+   工牌本体在 lanyard.js 里(移植自 github.com/xu-yaoting/hanging-pass):
+   Verlet 绳索 + 刚体夹片 + 扭转缎带,可拖动、可翻面 */
+function openLanyardEgg() {
+  if (window.LanyardEgg) window.LanyardEgg.open()
 }
 
 function initEasterEgg() {
@@ -275,7 +130,6 @@ function initEasterEgg() {
   if (!logo) return
   // 移动端去掉双击缩放延迟,防止吞掉连点
   logo.style.touchAction = 'manipulation'
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   let count = 0
   let last = 0
@@ -331,7 +185,7 @@ function initEasterEgg() {
       clearTimeout(timer)
       count = 0
       clearHint()
-      launchEgg(reduce)
+      openLanyardEgg()
     }
   })
 }
@@ -351,6 +205,22 @@ function initPinballEgg() {
   let idle = null
   let hint = null
   let scene = null
+
+  // 工牌彩蛋(连点标题 10 次)优先:它开着的时候弹珠机彩蛋完全让路,
+  // 必须先关掉工牌,背景连点才会重新开始计数
+  const badgeBlocking = () =>
+    !!(window.LanyardEgg && window.LanyardEgg.isBlocking && window.LanyardEgg.isBlocking())
+
+  function resetTaps() {
+    count = 0
+    clearTimeout(idle)
+    clearHint()
+  }
+
+  document.addEventListener('lanyard:open', () => {
+    resetTaps()
+    if (scene) scene.out = true
+  })
 
   function showHint(n) {
     if (!hint) {
@@ -510,6 +380,13 @@ function initPinballEgg() {
   })
 
   document.addEventListener('click', (e) => {
+    // 工牌开着(含刚关掉的那一击):弹珠机彩蛋既不计数也不生成粒子
+    if (badgeBlocking()) {
+      resetTaps()
+      if (scene) scene.out = true
+      return
+    }
+
     // 粒子已连成:命中则进入弹珠机,点在别处则收起
     if (scene) {
       if (performance.now() - scene.born < 300) return
