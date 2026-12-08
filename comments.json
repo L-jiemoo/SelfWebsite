@@ -1,13 +1,19 @@
 {
-  "generated_at": "2026-12-08T08:13:40.485Z",
+  "generated_at": "2026-12-08T08:39:06.997Z",
   "source": {
-    "repo": "L-jiemoo/SelfWebsite",
-    "issue": {
-      "number": 1,
-      "title": "留言板Guestbook",
-      "url": "https://github.com/L-jiemoo/SelfWebsite/issues/1",
-      "comment_count": 0
-    }
+    "repo": "L-jiemoo/SelfWebsite"
   },
-  "comments": []
+  "categories": [
+    {
+      "id": "all",
+      "name": "留言",
+      "issue": {
+        "number": 1,
+        "title": "",
+        "url": "https://github.com/L-jiemoo/SelfWebsite/issues/1",
+        "comment_count": 0
+      },
+      "comments": []
+    }
+  ]
 }
