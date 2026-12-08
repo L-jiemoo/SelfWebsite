@@ -1,0 +1,52 @@
+name: Sync guestbook comments
+
+# 每天把留言 Issue 的评论导出成 comments.json 并提交,
+# 站点托管(Cloudflare Pages / GitHub Pages)检测到提交后会自动重新部署。
+
+on:
+  schedule:
+    # 03:00 UTC = 北京时间 11:00,避开凌晨流量与整点高峰
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: sync-guestbook-comments
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Export comments to JSON
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          # 仓库 Settings → Secrets and variables → Actions → Variables
+          # 新建 GUESTBOOK_ISSUE = 留言 Issue 编号;没配就默认 #1
+          ISSUE_NUMBER: ${{ vars.GUESTBOOK_ISSUE || '1' }}
+          MAX_COMMENTS: '300'
+        run: node scripts/fetch-comments.mjs
+
+      - name: Commit changes
+        run: |
+          if [ -z "$(git status --porcelain comments.json)" ]; then
+            echo "comments.json 没有变化"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add comments.json
+          git commit -m "chore(guestbook): sync comments.json"
+          git push || (git pull --rebase --autostash && git push)

@@ -11,3 +11,7 @@
 
 /*.css
   Cache-Control: no-cache
+
+# 留言数据每天由 Actions 覆盖,别让 CDN 缓存旧评论
+/*.json
+  Cache-Control: no-cache
