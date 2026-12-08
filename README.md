@@ -9,9 +9,10 @@
 
 | 页面 | 说明 |
 | --- | --- |
-| `index.html` | 首页:站点介绍、游戏入口与留言板 |
+| `index.html` | 首页:站点介绍与游戏入口 |
 | `stock.html` | **模拟股市**:现实 1 分钟 = 股市 1 小时,8 只虚构标的、T+0 现货交易;合约交易支持做多做空、1×~5× 杠杆、逐仓保证金与强平;每 7 个模拟日为一个赛季,周末自动结算重置 |
 | `tools.html` | **网络工程师工具箱**:子网计算、VLSM 划分、CIDR 合并、IPv4/IPv6 换算、编解码、哈希、JWT 解析、MAC 处理、DNS 查询、端口速查、随机密码/UUID |
+| `guestbook.html` | **留言板**:按分类展示 GitHub Issue 里的留言 |
 | `pinball-machine.html` | 弹珠机小游戏(通过首页彩蛋进入) |
 | `404.html` | 自定义 404 页面 |
 
@@ -27,7 +28,8 @@
 ├── pinball-machine.html                  弹珠机
 ├── 404.html                              404 页
 ├── lanyard.css / lanyard.js              首页彩蛋:悬挂工牌
-├── comments.js / comments.json           首页留言板(数据由 Actions 从 Issue 导出)
+├── guestbook.html                        留言板页面
+├── comments.js / comments.json           留言渲染与数据(由 Actions 从 Issue 导出)
 ├── scripts/fetch-comments.mjs            留言抓取脚本
 ├── .github/workflows/sync-comments.yml   每天自动同步留言的 Actions 工作流
 ├── imgs/                                 图片资源
@@ -58,17 +60,22 @@ git commit -m "..."
 git push
 ```
 
-`_headers` 对 HTML / JS / CSS 设置了 `no-cache`,避免更新后浏览器仍展示旧版本。
+`_headers` 对 HTML / JS / CSS / JSON 设置了 `no-cache`,避免更新后浏览器仍展示旧版本。
 
 ## 留言板
 
-首页底部有一个留言板,但留言**不直接写在这个站点上**:
+留言板是独立页面 `guestbook.html`,留言**不直接写在这个站点上**:
 
-1. 访客在仓库的留言 Issue 下评论(需要 GitHub 账号);
-2. GitHub Actions 每天 03:00 UTC 运行 `scripts/fetch-comments.mjs`,把最近 300 条评论导出成 `comments.json` 并提交;
-3. 提交触发 Cloudflare Pages 重新部署,页面滚动到留言板时才拉取数据渲染。
+1. 访客在仓库的留言 Issue 下评论(需要 GitHub 账号),**一个 Issue 对应一个分类**;
+2. GitHub Actions 每天 03:00 UTC 运行 `scripts/fetch-comments.mjs`,把各分类最近 300 条评论导出成 `comments.json` 并提交;
+3. 提交触发 Cloudflare Pages 重新部署,页面按分类 Tab 切换展示;`#分类id` 可直接定位到某个分类。
 
-留言 Issue 编号可在仓库 **Settings → Secrets and variables → Actions → Variables** 里用 `GUESTBOOK_ISSUE` 配置,默认 `#1`(需先在仓库里建好该 Issue)。渲染前统一转义,正文只识别行内代码与裸链接。
+分类在仓库 **Settings → Secrets and variables → Actions → Variables** 里配置:
+
+- `GUESTBOOK_CATEGORIES`:JSON 数组,如 `[{"id":"chat","name":"闲聊","issue":1},{"id":"idea","name":"建议","issue":2}]`;
+- 不配置时只有单个分类「留言」,对应 `GUESTBOOK_ISSUE`(默认 `#1`)。
+
+Issue 不存在也不会让同步失败,分类会显示「暂无留言」。渲染前统一转义,正文只识别行内代码与裸链接。
 
 ## 彩蛋
 

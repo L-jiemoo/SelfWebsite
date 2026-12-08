@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="JieMoo 的留言板:留言存放在 GitHub Issue 里,每天自动同步到本页,可以按分类查看。" />
+    <meta property="og:site_name" content="JieMoo.dev" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="留言板 · JieMoo.dev" />
+    <meta property="og:description" content="留言存放在 GitHub Issue 里,每天自动同步到本页" />
+    <meta property="og:image" content="https://jiemoo.dpdns.org/og.png" />
+    <meta property="og:url" content="https://jiemoo.dpdns.org/guestbook.html" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23060a14'/%3E%3Cpath d='M8 10l6 6-6 6M17 22h7' stroke='%2363f2d3' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <title>留言板 · JieMoo.dev</title>
+  </head>
+  <body data-egg-off>
+    <header class="nav">
+      <div class="nav-inner">
+        <a class="nav-logo" href="/">
+          <span class="nav-logo-mark">~/</span>JieMoo.dev
+        </a>
+
+        <nav class="nav-links" id="nav-links" aria-label="主导航">
+          <a href="/">首页</a>
+          <a href="/#games">游戏</a>
+          <a href="/#about">关于</a>
+          <a href="tools.html">工具箱</a>
+          <a href="guestbook.html" aria-current="page">留言</a>
+          <a class="nav-cta" href="/#games-cards">开始游玩</a>
+        </nav>
+
+        <button class="nav-burger" id="nav-burger" aria-label="打开菜单" aria-expanded="false">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="section" id="top">
+        <div class="section-head">
+          <p class="eyebrow"># Guestbook · 留言板</p>
+          <h1 class="section-title">说点什么</h1>
+          <p class="section-desc">
+            留言存放在 GitHub Issue 里,每天自动同步到这一页。选一个分类查看,想留言点右侧按钮(需要 GitHub 账号)。
+          </p>
+        </div>
+
+        <div class="guestbook" data-guestbook>
+          <div class="guestbook-tabs" role="tablist" aria-label="留言分类" data-guestbook-tabs></div>
+
+          <div class="guestbook-head">
+            <p class="guestbook-count" data-guestbook-count>正在读取留言…</p>
+            <a class="guestbook-cta" data-guestbook-link href="https://github.com/L-jiemoo/SelfWebsite/issues" target="_blank" rel="noreferrer">
+              去 GitHub 留言<span class="btn-arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+
+          <ul class="guestbook-list" data-guestbook-list></ul>
+          <p class="guestbook-empty" data-guestbook-empty hidden>这个分类还没有留言。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-bottom">
+        <p>© 2026 JieMoo.dev</p>
+        <p class="footer-status">
+          <span class="dot" aria-hidden="true"></span>站点在线 · 制作中
+        </p>
+      </div>
+    </footer>
+
+    <script src="main.js"></script>
+    <script src="comments.js"></script>
+  </body>
+</html>

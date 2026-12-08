@@ -23,6 +23,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # 定时触发时显式落到默认分支,避免 detached HEAD 导致 push 失败
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -34,8 +37,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           # 仓库 Settings → Secrets and variables → Actions → Variables
-          # 新建 GUESTBOOK_ISSUE = 留言 Issue 编号;没配就默认 #1
+          # GUESTBOOK_ISSUE:单个留言 Issue 的编号;没配就默认 #1
           ISSUE_NUMBER: ${{ vars.GUESTBOOK_ISSUE || '1' }}
+          # GUESTBOOK_CATEGORIES:分类配置(JSON),一个 Issue 一个分类;不配则只有「留言」
+          # 例:[{"id":"chat","name":"闲聊","issue":1},{"id":"idea","name":"建议","issue":2}]
+          GUESTBOOK_CATEGORIES: ${{ vars.GUESTBOOK_CATEGORIES }}
           MAX_COMMENTS: '300'
         run: node scripts/fetch-comments.mjs
 
@@ -49,4 +55,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add comments.json
           git commit -m "chore(guestbook): sync comments.json"
-          git push || (git pull --rebase --autostash && git push)
+          BRANCH="${{ github.event.repository.default_branch }}"
+          git push origin "HEAD:$BRANCH" || (git pull --rebase --autostash origin "$BRANCH" && git push origin "HEAD:$BRANCH")
