@@ -1,16 +1,62 @@
 {
-  "generated_at": "2026-12-08T08:39:06.997Z",
+  "generated_at": "2026-12-08T10:44:49.292Z",
   "source": {
     "repo": "L-jiemoo/SelfWebsite"
   },
   "categories": [
     {
-      "id": "all",
-      "name": "留言",
+      "id": "chat",
+      "name": "闲聊",
       "issue": {
-        "number": 1,
-        "title": "",
-        "url": "https://github.com/L-jiemoo/SelfWebsite/issues/1",
+        "number": 2,
+        "title": "Chat闲聊",
+        "url": "https://github.com/L-jiemoo/SelfWebsite/issues/2",
+        "comment_count": 1
+      },
+      "comments": [
+        {
+          "id": 7514415156,
+          "user": "L-jiemoo",
+          "avatar": "https://avatars.githubusercontent.com/u/147376227?v=4",
+          "url": "https://github.com/L-jiemoo/SelfWebsite/issues/2#issuecomment-7514415156",
+          "body": "Hi This is a Test message.",
+          "created_at": "2026-12-08T10:44:23Z",
+          "updated_at": "2026-12-08T10:44:23Z",
+          "role": "OWNER",
+          "reactions": 0
+        }
+      ]
+    },
+    {
+      "id": "idea",
+      "name": "建议",
+      "issue": {
+        "number": 3,
+        "title": "Suggestions建议",
+        "url": "https://github.com/L-jiemoo/SelfWebsite/issues/3",
+        "comment_count": 1
+      },
+      "comments": [
+        {
+          "id": 7514147193,
+          "user": "L-jiemoo",
+          "avatar": "https://avatars.githubusercontent.com/u/147376227?v=4",
+          "url": "https://github.com/L-jiemoo/SelfWebsite/issues/3#issuecomment-7514147193",
+          "body": "可以对我的所有项目在此提供建议\nSend me some suggestions for each of my repository projects.",
+          "created_at": "2026-12-08T10:33:21Z",
+          "updated_at": "2026-12-08T10:33:21Z",
+          "role": "OWNER",
+          "reactions": 0
+        }
+      ]
+    },
+    {
+      "id": "bug",
+      "name": "报错",
+      "issue": {
+        "number": 4,
+        "title": "Bug Reports 报错",
+        "url": "https://github.com/L-jiemoo/SelfWebsite/issues/4",
         "comment_count": 0
       },
       "comments": []
