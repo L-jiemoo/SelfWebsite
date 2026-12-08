@@ -1,5 +1,11 @@
 # 让 HTML / JS / CSS 每次都向服务器校验更新,
 # 避免更新后手机浏览器还展示旧版本
+#
+# 注意:这个文件只有 Cloudflare Pages / Netlify 会读取。
+# 当前站点托管在 GitHub Pages,它不认 _headers,
+# 静态资源会走 Fastly 的默认缓存(约 10 分钟);
+# 因此 comments.js 里用时间戳参数绕开 comments.json 的缓存。
+# 保留此文件是为了以后若迁回 Cloudflare 时不用重写。
 /*
   X-Content-Type-Options: nosniff
 

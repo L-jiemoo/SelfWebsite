@@ -3,7 +3,7 @@
 个人静态网站:网页小游戏 + 网络工程师工具箱,外加几个藏起来的彩蛋。纯原生 HTML / CSS / JavaScript,无框架、无构建步骤,推送到 `main` 即自动部署。
 
 - 线上地址:https://jiemoo.dpdns.org
-- 托管:Cloudflare Pages(绑定自定义域名,git push 自动构建)
+- 托管:GitHub Pages(绑定自定义域名,推送 `main` 自动构建部署)
 
 ## 页面
 
@@ -34,7 +34,8 @@
 ├── .github/workflows/sync-comments.yml   每天自动同步留言的 Actions 工作流
 ├── imgs/                                 图片资源
 ├── og.png                                社交分享预览图
-├── _headers                              Cloudflare Pages 响应头(禁用缓存,保证更新即时生效)
+├── _headers                              响应头配置(仅 Cloudflare Pages / Netlify 读取,GitHub Pages 忽略)
+├── .nojekyll                             关闭 GitHub Pages 的 Jekyll 处理
 ├── robots.txt / sitemap.xml              搜索引擎配置
 └── 70787662d478935c7d54c6df15043a57.txt  站点验证文件
 ```
@@ -52,7 +53,7 @@ python -m http.server 8942
 
 ## 部署
 
-推送到 `main` 分支即触发 Cloudflare Pages 自动构建部署:
+推送到 `main` 分支即触发 GitHub Pages 自动构建部署:
 
 ```bash
 git add <files>
@@ -60,7 +61,7 @@ git commit -m "..."
 git push
 ```
 
-`_headers` 对 HTML / JS / CSS / JSON 设置了 `no-cache`,避免更新后浏览器仍展示旧版本。
+GitHub Pages 不读取 `_headers`,静态资源走 CDN 默认缓存;留言板请求 `comments.json` 时自带时间戳参数,保证新留言同步后立即可见。
 
 ## 留言板
 
@@ -68,7 +69,7 @@ git push
 
 1. 访客在仓库的留言 Issue 下评论(需要 GitHub 账号),**一个 Issue 对应一个分类**;
 2. GitHub Actions 每天 03:00 UTC 运行 `scripts/fetch-comments.mjs`,把各分类最近 300 条评论导出成 `comments.json` 并提交;
-3. 提交触发 Cloudflare Pages 重新部署,页面按分类 Tab 切换展示;`#分类id` 可直接定位到某个分类。
+3. 提交触发 GitHub Pages 重新构建,页面按分类 Tab 切换展示;`#分类id` 可直接定位到某个分类。
 
 分类在仓库 **Settings → Secrets and variables → Actions → Variables** 里配置:
 

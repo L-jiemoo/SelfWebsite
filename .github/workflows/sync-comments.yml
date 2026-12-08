@@ -22,15 +22,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           # 定时触发时显式落到默认分支,避免 detached HEAD 导致 push 失败
           ref: ${{ github.event.repository.default_branch }}
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          # 22 是当前 LTS;20 已 EOL,只影响脚本运行环境,与上面的弃用警告无关
+          node-version: '22'
 
       - name: Export comments to JSON
         env:

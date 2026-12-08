@@ -150,8 +150,9 @@
 
   async function load () {
     try {
-      // no-cache:站点用 _headers 声明了 no-cache,这里再显式确认一次
-      const response = await fetch('comments.json', { cache: 'no-cache' })
+      // GitHub Pages 的 CDN 默认给静态资源 10 分钟缓存,`_headers` 在那边不生效,
+      // 所以用时间戳绕开 CDN,再用 no-store 防止浏览器自身复用
+      const response = await fetch(`comments.json?t=${Date.now()}`, { cache: 'no-store' })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
       const data = await response.json()
