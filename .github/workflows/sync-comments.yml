@@ -46,14 +46,36 @@ jobs:
         run: node scripts/fetch-comments.mjs
 
       - name: Commit changes
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ vars.GUESTBOOK_ISSUE || '1' }}
+          GUESTBOOK_CATEGORIES: ${{ vars.GUESTBOOK_CATEGORIES }}
+          MAX_COMMENTS: '300'
         run: |
-          if [ -z "$(git status --porcelain comments.json)" ]; then
-            echo "comments.json 没有变化"
-            exit 0
-          fi
+          BRANCH="${{ github.event.repository.default_branch }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add comments.json
-          git commit -m "chore(guestbook): sync comments.json"
-          BRANCH="${{ github.event.repository.default_branch }}"
-          git push origin "HEAD:$BRANCH" || (git pull --rebase --autostash origin "$BRANCH" && git push origin "HEAD:$BRANCH")
+
+          commit_if_changed() {
+            if [ -z "$(git status --porcelain comments.json)" ]; then
+              echo "comments.json 没有变化"
+              return 1
+            fi
+            git add comments.json
+            git commit -m "chore(guestbook): sync comments.json"
+          }
+
+          if commit_if_changed && git push origin "HEAD:$BRANCH"; then
+            exit 0
+          fi
+
+          # 推送被拒:主线刚有新提交。不 rebase 合并(会和别处改过的 comments.json 冲突),
+          # 直接基于最新主线重新生成再提交一次
+          echo "推送被拒,基于最新 $BRANCH 重新生成 comments.json"
+          git fetch origin "$BRANCH"
+          git checkout -B "$BRANCH" "origin/$BRANCH"
+          node scripts/fetch-comments.mjs
+          if commit_if_changed; then
+            git push origin "HEAD:$BRANCH"
+          fi
