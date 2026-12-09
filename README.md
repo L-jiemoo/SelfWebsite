@@ -31,10 +31,10 @@
 ├── guestbook.html                        留言板页面
 ├── giscus-config.js / giscus-manager.js  留言板 Giscus 配置与生命周期管理
 ├── comments.js                           留言板 UI 控制(分类 Tab、锚点、加载态)
-├── comments.json                         旧版留言数据(已停用,备份在 archive/)
+├── comments.json                         旧版留言数据(仅归档,前端不再读取)
 ├── archive/                              历史留言归档
-├── scripts/fetch-comments.mjs            旧版留言抓取脚本(待停用)
-├── .github/workflows/sync-comments.yml   旧版定时同步工作流(待停用)
+├── scripts/fetch-comments.mjs            旧版留言抓取脚本(仅手动运行)
+├── .github/workflows/sync-comments.yml   旧版同步工作流(定时已停用)
 ├── imgs/                                 图片资源
 ├── og.png                                社交分享预览图
 ├── _headers                              响应头配置(仅 Cloudflare Pages / Netlify 读取,GitHub Pages 忽略)
@@ -82,7 +82,7 @@ GitHub Pages 不读取 `_headers`,静态资源走 CDN 默认缓存(约 10 分钟
 
 - 原始 Issue 与评论全部保留,没有删除任何内容;
 - 旧数据备份在 `archive/comments-issues-2026-12-08.json`,git 历史里也有;
-- `scripts/fetch-comments.mjs`、`.github/workflows/sync-comments.yml` 暂时保留,确认 Giscus 稳定后再停用删除。
+- 旧同步工作流的每日定时触发已停用,只保留手动运行入口,用于必要时重建 `comments.json` 归档。
 
 ## 彩蛋
 

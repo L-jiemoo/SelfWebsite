@@ -1,12 +1,13 @@
 name: Sync guestbook comments
 
-# 每天把留言 Issue 的评论导出成 comments.json 并提交,
-# 站点托管(Cloudflare Pages / GitHub Pages)检测到提交后会自动重新部署。
+# 留言板已迁移到 Giscus(GitHub Discussions),这里不再自动同步。
+# 保留手动触发,只在需要重建历史归档 comments.json 时使用。
+# 站点前端已不读取 comments.json,运行与否都不影响线上留言。
 
 on:
-  schedule:
-    # 03:00 UTC = 北京时间 11:00,避开凌晨流量与整点高峰
-    - cron: '0 3 * * *'
+  # 定时同步已停用,需要恢复时取消下面两行注释
+  # schedule:
+  #   - cron: '0 3 * * *'
   workflow_dispatch:
 
 permissions:
