@@ -18,6 +18,7 @@
   const linkEl = root.querySelector('[data-guestbook-link]')
   const mountEl = root.querySelector('[data-giscus]')
   const statusEl = root.querySelector('[data-giscus-status]')
+  const descEl = root.querySelector('[data-guestbook-desc]')
 
   if (!tabsEl || !countEl || !mountEl || !statusEl) {
     console.error('[guestbook] 页面结构不完整,留言板无法渲染')
@@ -38,7 +39,8 @@
     .map((item, index) => ({
       id: String(item.id),
       name: String(item.name || `分类 ${index + 1}`),
-      discussion: Number(item.discussion) || 0
+      discussion: Number(item.discussion) || 0,
+      desc: String(item.desc || '')
     }))
     // 编号还没填的分类直接跳过,别让一个漏填拖垮整个留言板
     .filter((item) => item.discussion > 0)
@@ -154,6 +156,16 @@
 
     const url = discussionUrl(category)
     if (url) linkEl.href = url
+
+    if (descEl) {
+      if (category.desc) {
+        descEl.textContent = category.desc
+        descEl.hidden = false
+      } else {
+        descEl.textContent = ''
+        descEl.hidden = true
+      }
+    }
 
     if (giscus) giscus.setTerm(category.discussion)
 

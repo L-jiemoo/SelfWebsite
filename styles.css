@@ -1078,6 +1078,14 @@ img, canvas {
 }
 
 /* ============ 留言板 · Giscus ============ */
+.guestbook-desc {
+  padding: 12px 20px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
 .giscus-wrap {
   padding: 6px 20px 20px;
 }
@@ -1167,6 +1175,10 @@ img, canvas {
 }
 
 @media (max-width: 620px) {
+  .guestbook-desc {
+    padding: 10px 16px 0;
+  }
+
   .giscus-wrap {
     padding: 2px 16px 16px;
   }

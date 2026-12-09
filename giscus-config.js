@@ -17,10 +17,32 @@ window.GUESTBOOK_CONFIG = {
   lang: 'zh-CN',
   theme: 'transparent_dark',
   inputPosition: 'bottom',
+  // desc 是显示在 Tab 下方的一句介绍。Giscus 只渲染评论、不渲染讨论正文,
+  // 所以这里的文字是从对应 Discussion 的正文手动同步过来的,改了正文记得同步这里。
   categories: [
-    { id: 'chat', name: '闲聊', discussion: 6 },
-    { id: 'idea', name: '建议', discussion: 7 },
-    { id: 'tech', name: '技术讨论', discussion: 8 },
-    { id: 'blog', name: '个人博客', discussion: 9 }
+    {
+      id: 'chat',
+      name: '闲聊',
+      discussion: 6,
+      desc: '聊聊家常 The channel is for chatting.'
+    },
+    {
+      id: 'idea',
+      name: '建议',
+      discussion: 7,
+      desc: '给我的各个仓库项目提供些建议 Give me some suggestions for each of my repository projects.'
+    },
+    {
+      id: 'tech',
+      name: '技术讨论',
+      discussion: 8,
+      desc: 'Technical discussions'
+    },
+    {
+      id: 'blog',
+      name: '个人博客',
+      discussion: 9,
+      desc: 'Share some articles I wrote.'
+    }
   ]
 }
