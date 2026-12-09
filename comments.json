@@ -1,5 +1,11 @@
 {
-  "generated_at": "2026-12-08T10:44:49.292Z",
+  "generated_at": "2026-12-09T06:29:29.620Z",
+  "meta": {
+    "lastUpdated": "2026-12-09T06:29:29.620Z",
+    "total": 3,
+    "fetched": 3,
+    "filtered": 0
+  },
   "source": {
     "repo": "L-jiemoo/SelfWebsite"
   },
@@ -57,9 +63,21 @@
         "number": 4,
         "title": "Bug Reports 报错",
         "url": "https://github.com/L-jiemoo/SelfWebsite/issues/4",
-        "comment_count": 0
+        "comment_count": 1
       },
-      "comments": []
+      "comments": [
+        {
+          "id": 7542538411,
+          "user": "L-jiemoo",
+          "avatar": "https://avatars.githubusercontent.com/u/147376227?v=4",
+          "url": "https://github.com/L-jiemoo/SelfWebsite/issues/4#issuecomment-7542538411",
+          "body": "Test message.",
+          "created_at": "2026-12-09T06:29:02Z",
+          "updated_at": "2026-12-09T06:29:02Z",
+          "role": "OWNER",
+          "reactions": 0
+        }
+      ]
     }
   ]
 }
