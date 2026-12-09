@@ -62,7 +62,12 @@
         return
       }
       sentTerm = term
-      frame.contentWindow.postMessage({ giscus: { setConfig: { term: String(term) } } }, ORIGIN)
+      // mapping="number" 时 giscus 查询用的是 setConfig.number;
+      // term 一并带上,兼容可能存在的 specific/term 映射
+      frame.contentWindow.postMessage(
+        { giscus: { setConfig: { number: Number(term), term: String(term) } } },
+        ORIGIN
+      )
     }
 
     function fail (reason) {
