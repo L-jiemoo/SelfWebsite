@@ -60,14 +60,20 @@ jobs:
 
           commit_if_changed() {
             if [ -z "$(git status --porcelain comments.json)" ]; then
-              echo "comments.json 没有变化"
               return 1
             fi
             git add comments.json
             git commit -m "chore(guestbook): sync comments.json"
+            return 0
           }
 
-          if commit_if_changed && git push origin "HEAD:$BRANCH"; then
+          # 无变化要和"推送失败"分开处理,否则会白白触发下面的重新生成
+          if ! commit_if_changed; then
+            echo "comments.json 没有变化,跳过提交"
+            exit 0
+          fi
+
+          if git push origin "HEAD:$BRANCH"; then
             exit 0
           fi
 
@@ -79,4 +85,6 @@ jobs:
           node scripts/fetch-comments.mjs
           if commit_if_changed; then
             git push origin "HEAD:$BRANCH"
+          else
+            echo "重新生成后仍无变化,跳过提交"
           fi

@@ -1,12 +1,19 @@
 /* ============================================================
    JieMoo.dev — 留言板
-   读取 comments.json(GitHub Actions 每天从 Issue 导出)并渲染。
-   一个 Issue = 一个分类,分类信息来自 JSON,前端只负责切换与展示。
-   数据全部来自外部,插入 DOM 前一律转义。
+   读取 comments.json(GitHub Actions 定时从 Issue 导出)并渲染。
+   - 一个 Issue = 一个分类,分类信息来自 JSON
+   - 纯函数放在 guestbook-utils.js,便于单元测试
+   - 数据来自外部,插入 DOM 前一律转义
    ============================================================ */
 (function () {
   const root = document.querySelector('[data-guestbook]')
   if (!root) return
+
+  const U = window.GuestbookUtils
+  if (!U) {
+    console.error('[guestbook] guestbook-utils.js 未加载,留言板无法渲染')
+    return
+  }
 
   const tabsEl = root.querySelector('[data-guestbook-tabs]')
   const listEl = root.querySelector('[data-guestbook-list]')
@@ -14,32 +21,16 @@
   const emptyEl = root.querySelector('[data-guestbook-empty]')
   const linkEl = root.querySelector('[data-guestbook-link]')
 
-  const ESCAPE = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
-  const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (ch) => ESCAPE[ch])
-
-  const OWNER_ROLES = ['OWNER', 'MEMBER', 'COLLABORATOR', 'CONTRIBUTOR']
-
   let categories = []
   let activeId = ''
-  let stamp = ''
 
-  /* 先整体转义,再把裸链接挑出来变可点;顺序反了会把转义结果再破坏 */
-  function formatBody (raw) {
-    let html = esc(raw)
-    html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>')
-    html = html.replace(/(https?:\/\/[^\s<]+)/g, (url) => {
-      const clean = url.replace(/[.,;:!?)]+$/, '')
-      const tail = url.slice(clean.length)
-      return `<a href="${clean}" target="_blank" rel="noreferrer noopener">${clean}</a>${tail}`
-    })
-    return html
-  }
-
-  function formatTime (iso) {
-    const date = new Date(iso)
-    if (Number.isNaN(date.getTime())) return ''
-    const pad = (n) => String(n).padStart(2, '0')
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+  function renderMeta (total, updatedAt) {
+    const time = U.formatDateTime(updatedAt)
+    if (!total) {
+      countEl.textContent = time ? `暂无留言 · 更新于 ${time}` : '暂无留言'
+      return
+    }
+    countEl.textContent = time ? `共 ${total} 条留言 · 同步于 ${time}` : `共 ${total} 条留言`
   }
 
   function renderItem (comment) {
@@ -48,21 +39,19 @@
 
     const initial = String(comment.user || '?').trim().charAt(0) || '?'
     const name = comment.url
-      ? `<a href="${esc(comment.url)}" target="_blank" rel="noreferrer noopener">${esc(comment.user)}</a>`
-      : esc(comment.user)
-    const badge = OWNER_ROLES.includes(comment.role)
-      ? '<span class="guestbook-badge">站长</span>'
-      : ''
+      ? `<a href="${U.escapeHtml(comment.url)}" target="_blank" rel="noreferrer noopener">${U.escapeHtml(comment.user)}</a>`
+      : U.escapeHtml(comment.user)
+    const badge = U.isOwnerRole(comment.role) ? '<span class="guestbook-badge">站长</span>' : ''
 
     li.innerHTML =
-      `<span class="guestbook-avatar" aria-hidden="true">${esc(initial)}</span>` +
+      `<span class="guestbook-avatar" aria-hidden="true">${U.escapeHtml(initial)}</span>` +
       '<div>' +
         '<div class="guestbook-item-head">' +
           `<span class="guestbook-name">${name}</span>` +
-          `<span class="guestbook-time">${esc(formatTime(comment.created_at))}</span>` +
+          `<span class="guestbook-time">${U.escapeHtml(U.formatDateTime(comment.created_at).slice(0, 10))}</span>` +
           badge +
         '</div>' +
-        `<div class="guestbook-body">${formatBody(comment.body)}</div>` +
+        `<div class="guestbook-body">${U.formatBody(comment.body)}</div>` +
       '</div>'
     return li
   }
@@ -76,6 +65,7 @@
     listEl.appendChild(li)
     listEl.hidden = false
     emptyEl.hidden = true
+    // 「去 GitHub 留言」链接保持可用,不隐藏
   }
 
   function renderTabs () {
@@ -86,8 +76,7 @@
       button.className = 'guestbook-tab'
       button.dataset.cat = category.id
       button.setAttribute('role', 'tab')
-      const count = Array.isArray(category.comments) ? category.comments.length : 0
-      button.innerHTML = `${esc(category.name)}<span>${count}</span>`
+      button.innerHTML = `${U.escapeHtml(category.name)}<span>${category.comments.length}</span>`
       button.addEventListener('click', () => select(category.id))
       tabsEl.appendChild(button)
     }
@@ -108,18 +97,13 @@
 
     if (category.issue && category.issue.url) linkEl.href = category.issue.url
 
-    const comments = Array.isArray(category.comments) ? category.comments : []
-    if (!comments.length) {
-      countEl.textContent = `${category.name} · 暂无留言`
+    if (!category.comments.length) {
       listEl.innerHTML = ''
       listEl.hidden = true
       emptyEl.hidden = false
     } else {
-      countEl.textContent = stamp
-        ? `${category.name} · ${comments.length} 条 · 同步于 ${stamp}`
-        : `${category.name} · ${comments.length} 条留言`
       const fragment = document.createDocumentFragment()
-      for (const comment of comments) fragment.appendChild(renderItem(comment))
+      for (const comment of category.comments) fragment.appendChild(renderItem(comment))
       listEl.innerHTML = ''
       listEl.appendChild(fragment)
       listEl.hidden = false
@@ -156,18 +140,10 @@
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
       const data = await response.json()
-      categories = Array.isArray(data.categories) ? data.categories : []
-      stamp = data.generated_at ? formatTime(data.generated_at) : ''
+      const view = U.normalizePayload(data)
+      categories = view.categories
 
-      // 兼容旧的单列表结构
-      if (!categories.length && Array.isArray(data.comments) && data.comments.length) {
-        categories = [{
-          id: 'all',
-          name: '留言',
-          issue: (data.source && data.source.issue) || {},
-          comments: data.comments
-        }]
-      }
+      renderMeta(view.total, view.updatedAt)
 
       if (!categories.length) {
         countEl.textContent = '暂无留言'
@@ -178,13 +154,7 @@
       }
 
       renderTabs()
-      // hash 可能是畸形编码(decodeURIComponent 会抛错),坏值就当没指定分类
-      let wanted = ''
-      try {
-        wanted = decodeURIComponent(window.location.hash.replace(/^#/, ''))
-      } catch (error) {
-        wanted = ''
-      }
+      const wanted = U.normalizeHash(window.location.hash)
       const found = categories.some((item) => item.id === wanted)
       select(found ? wanted : categories[0].id, true)
     } catch (error) {
