@@ -1076,3 +1076,104 @@ img, canvas {
     padding: 18px 16px;
   }
 }
+
+/* ============ 留言板 · Giscus ============ */
+.giscus-wrap {
+  padding: 6px 20px 20px;
+}
+
+.giscus {
+  min-height: 180px;
+}
+
+/* 失败/未配置时不要留一块空白占位 */
+.giscus[data-state='error'] {
+  min-height: 0;
+}
+
+/* iframe 由 Giscus 注入,这里只约束它的外框宽度 */
+.giscus iframe {
+  width: 100% !important;
+  border: 0;
+}
+
+.guestbook-loading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 26px 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+/* hidden 属性默认会被上面的 display:flex 覆盖 */
+.guestbook-loading[hidden] {
+  display: none;
+}
+
+.guestbook-loading::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: guestbook-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes guestbook-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.guestbook-error {
+  padding: 24px 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.guestbook-error p {
+  margin: 0 0 14px;
+}
+
+.guestbook-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.guestbook-retry {
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.guestbook-retry:hover {
+  border-color: rgba(99, 242, 211, 0.55);
+  background: var(--accent-dim);
+}
+
+@media (max-width: 620px) {
+  .giscus-wrap {
+    padding: 2px 16px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guestbook-loading::before {
+    animation: none;
+  }
+}

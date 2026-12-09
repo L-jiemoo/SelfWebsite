@@ -12,7 +12,7 @@
 | `index.html` | 首页:站点介绍与游戏入口 |
 | `stock.html` | **模拟股市**:现实 1 分钟 = 股市 1 小时,8 只虚构标的、T+0 现货交易;合约交易支持做多做空、1×~5× 杠杆、逐仓保证金与强平;每 7 个模拟日为一个赛季,周末自动结算重置 |
 | `tools.html` | **网络工程师工具箱**:子网计算、VLSM 划分、CIDR 合并、IPv4/IPv6 换算、编解码、哈希、JWT 解析、MAC 处理、DNS 查询、端口速查、随机密码/UUID |
-| `guestbook.html` | **留言板**:按分类展示 GitHub Issue 里的留言 |
+| `guestbook.html` | **留言板**:按分类展示 GitHub Discussions 里的留言(由 Giscus 驱动) |
 | `pinball-machine.html` | 弹珠机小游戏(通过首页彩蛋进入) |
 | `404.html` | 自定义 404 页面 |
 
@@ -29,9 +29,12 @@
 ├── 404.html                              404 页
 ├── lanyard.css / lanyard.js              首页彩蛋:悬挂工牌
 ├── guestbook.html                        留言板页面
-├── comments.js / comments.json           留言渲染与数据(由 Actions 从 Issue 导出)
-├── scripts/fetch-comments.mjs            留言抓取脚本
-├── .github/workflows/sync-comments.yml   每天自动同步留言的 Actions 工作流
+├── giscus-config.js / giscus-manager.js  留言板 Giscus 配置与生命周期管理
+├── comments.js                           留言板 UI 控制(分类 Tab、锚点、加载态)
+├── comments.json                         旧版留言数据(已停用,备份在 archive/)
+├── archive/                              历史留言归档
+├── scripts/fetch-comments.mjs            旧版留言抓取脚本(待停用)
+├── .github/workflows/sync-comments.yml   旧版定时同步工作流(待停用)
 ├── imgs/                                 图片资源
 ├── og.png                                社交分享预览图
 ├── _headers                              响应头配置(仅 Cloudflare Pages / Netlify 读取,GitHub Pages 忽略)
@@ -61,22 +64,25 @@ git commit -m "..."
 git push
 ```
 
-GitHub Pages 不读取 `_headers`,静态资源走 CDN 默认缓存;留言板请求 `comments.json` 时自带时间戳参数,保证新留言同步后立即可见。
+GitHub Pages 不读取 `_headers`,静态资源走 CDN 默认缓存(约 10 分钟),改完前端文件后可能需要强刷才能看到新版本。
 
 ## 留言板
 
-留言板是独立页面 `guestbook.html`,留言**不直接写在这个站点上**:
+留言板是独立页面 `guestbook.html`,评论由 [Giscus](https://giscus.app) 提供,
+内容存放在 GitHub Discussions,需要 GitHub 账号才能留言或回复。
 
-1. 访客在仓库的留言 Issue 下评论(需要 GitHub 账号),**一个 Issue 对应一个分类**;
-2. GitHub Actions 每天 03:00 UTC 运行 `scripts/fetch-comments.mjs`,把各分类最近 300 条评论导出成 `comments.json` 并提交;
-3. 提交触发 GitHub Pages 重新构建,页面按分类 Tab 切换展示;`#分类id` 可直接定位到某个分类。
+- 三个分类 Tab 各对应一个 Discussion,编号写在 `giscus-config.js`;
+- 切换分类用 Giscus 官方的 `postMessage`(`setConfig`)更新,页面始终只有一个 iframe;
+- `#chat` / `#idea` / `#tech` 可直接定位到某个分类,旧锚点 `#bug` 会跳到「技术讨论」;
+- Giscus 配置(`repoId` / `categoryId` / 讨论编号)留空时,页面显示「留言板未配置」,不会加载任何外部脚本。
 
-分类在仓库 **Settings → Secrets and variables → Actions → Variables** 里配置:
+### 历史留言
 
-- `GUESTBOOK_CATEGORIES`:JSON 数组,如 `[{"id":"chat","name":"闲聊","issue":1},{"id":"idea","name":"建议","issue":2}]`;
-- 不配置时只有单个分类「留言」,对应 `GUESTBOOK_ISSUE`(默认 `#1`)。
+早期版本用 GitHub Issues + Actions 把评论导出成 `comments.json`。迁移后:
 
-Issue 不存在也不会让同步失败,分类会显示「暂无留言」。渲染前统一转义,正文只识别行内代码与裸链接。
+- 原始 Issue 与评论全部保留,没有删除任何内容;
+- 旧数据备份在 `archive/comments-issues-2026-12-08.json`,git 历史里也有;
+- `scripts/fetch-comments.mjs`、`.github/workflows/sync-comments.yml` 暂时保留,确认 Giscus 稳定后再停用删除。
 
 ## 彩蛋
 

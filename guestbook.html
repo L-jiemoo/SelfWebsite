@@ -51,7 +51,7 @@
           <p class="eyebrow"># Guestbook · 留言板</p>
           <h1 class="section-title">说点什么</h1>
           <p class="section-desc">
-            留言存放在 GitHub Issue 里,每天自动同步到这一页。选一个分类查看,想留言点右侧按钮(需要 GitHub 账号)。
+            留言由 Giscus 驱动,存放在 GitHub Discussions 里。选一个分类查看,登录 GitHub 即可评论或回复。
           </p>
         </div>
 
@@ -59,14 +59,16 @@
           <div class="guestbook-tabs" role="tablist" aria-label="留言分类" data-guestbook-tabs></div>
 
           <div class="guestbook-head">
-            <p class="guestbook-count" data-guestbook-count>正在读取留言…</p>
-            <a class="guestbook-cta" data-guestbook-link href="https://github.com/L-jiemoo/SelfWebsite/issues" target="_blank" rel="noreferrer">
-              去 GitHub 留言<span class="btn-arrow" aria-hidden="true">↗</span>
+            <p class="guestbook-count" data-guestbook-count>评论加载中…</p>
+            <a class="guestbook-cta" data-guestbook-link href="https://github.com/L-jiemoo/SelfWebsite/discussions" target="_blank" rel="noreferrer noopener">
+              在 GitHub 讨论<span class="btn-arrow" aria-hidden="true">↗</span>
             </a>
           </div>
 
-          <ul class="guestbook-list" data-guestbook-list></ul>
-          <p class="guestbook-empty" data-guestbook-empty hidden>这个分类还没有留言。</p>
+          <div class="giscus-wrap">
+            <p class="guestbook-loading" data-giscus-status>滚动到此处后加载评论</p>
+            <div class="giscus" data-giscus></div>
+          </div>
         </div>
       </section>
     </main>
@@ -81,7 +83,8 @@
     </footer>
 
     <script src="main.js"></script>
-    <script src="guestbook-utils.js"></script>
+    <script src="giscus-config.js"></script>
+    <script src="giscus-manager.js"></script>
     <script src="comments.js"></script>
   </body>
 </html>

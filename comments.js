@@ -1,71 +1,122 @@
 /* ============================================================
-   JieMoo.dev — 留言板
-   读取 comments.json(GitHub Actions 定时从 Issue 导出)并渲染。
-   - 一个 Issue = 一个分类,分类信息来自 JSON
-   - 纯函数放在 guestbook-utils.js,便于单元测试
-   - 数据来自外部,插入 DOM 前一律转义
+   JieMoo.dev — 留言板(UI 控制器)
+   ------------------------------------------------------------
+   评论的读取、提交、回复、表情全部由 Giscus 完成,
+   这里只负责原有的分类 Tab、锚点、加载/失败状态。
+   Giscus 本身的生命周期在 giscus-manager.js,
+   配置在 giscus-config.js,三者互不越界。
    ============================================================ */
 (function () {
   const root = document.querySelector('[data-guestbook]')
   if (!root) return
 
-  const U = window.GuestbookUtils
-  if (!U) {
-    console.error('[guestbook] guestbook-utils.js 未加载,留言板无法渲染')
+  const config = window.GUESTBOOK_CONFIG || {}
+  const manager = window.GiscusManager
+
+  const tabsEl = root.querySelector('[data-guestbook-tabs]')
+  const countEl = root.querySelector('[data-guestbook-count]')
+  const linkEl = root.querySelector('[data-guestbook-link]')
+  const mountEl = root.querySelector('[data-giscus]')
+  const statusEl = root.querySelector('[data-giscus-status]')
+
+  if (!tabsEl || !countEl || !mountEl || !statusEl) {
+    console.error('[guestbook] 页面结构不完整,留言板无法渲染')
     return
   }
 
-  const tabsEl = root.querySelector('[data-guestbook-tabs]')
-  const listEl = root.querySelector('[data-guestbook-list]')
-  const countEl = root.querySelector('[data-guestbook-count]')
-  const emptyEl = root.querySelector('[data-guestbook-empty]')
-  const linkEl = root.querySelector('[data-guestbook-link]')
+  if (!manager) {
+    console.error('[guestbook] giscus-manager.js 未加载,留言板无法渲染')
+    statusEl.textContent = '评论组件未加载,请刷新重试。'
+    return
+  }
 
-  let categories = []
+  // 旧锚点 #bug 已并入「技术讨论」,保留兼容
+  const HASH_ALIAS = { bug: 'tech' }
+
+  const categories = (Array.isArray(config.categories) ? config.categories : [])
+    .filter((item) => item && item.id)
+    .map((item, index) => ({
+      id: String(item.id),
+      name: String(item.name || `分类 ${index + 1}`),
+      discussion: Number(item.discussion) || 0
+    }))
+
   let activeId = ''
+  let giscus = null
+  let started = false
 
-  function renderMeta (total, updatedAt) {
-    const time = U.formatDateTime(updatedAt)
-    if (!total) {
-      countEl.textContent = time ? `暂无留言 · 更新于 ${time}` : '暂无留言'
-      return
+  function discussionsUrl () {
+    return `https://github.com/${config.repo || 'L-jiemoo/SelfWebsite'}/discussions`
+  }
+
+  function discussionUrl (category) {
+    if (!category || !category.discussion || !config.repo) return ''
+    return `https://github.com/${config.repo}/discussions/${category.discussion}`
+  }
+
+  function showLoading () {
+    statusEl.hidden = false
+    statusEl.textContent = '正在加载评论…'
+    countEl.textContent = '正在加载评论…'
+  }
+
+  function hideLoading () {
+    statusEl.hidden = true
+  }
+
+  function clearError () {
+    const box = mountEl.querySelector('.guestbook-error')
+    if (box) box.remove()
+    delete mountEl.dataset.state
+  }
+
+  function showError (reason) {
+    hideLoading()
+    countEl.textContent =
+      reason === manager.ERR.CONFIG ? '留言板未配置' : '评论组件加载失败'
+    clearError()
+    mountEl.dataset.state = 'error'
+
+    const box = document.createElement('div')
+    box.className = 'guestbook-error'
+
+    const text = document.createElement('p')
+    if (reason === manager.ERR.CONFIG) {
+      text.textContent =
+        '留言板缺少 Giscus 配置(repoId / categoryId / 讨论编号),暂时无法显示评论。'
+    } else if (reason === manager.ERR.SCRIPT) {
+      text.textContent = 'Giscus 脚本没能加载,可能被浏览器插件或网络拦截。'
+    } else {
+      text.textContent = '评论加载超时,可能是网络较慢或被拦截。'
     }
-    countEl.textContent = time ? `共 ${total} 条留言 · 同步于 ${time}` : `共 ${total} 条留言`
-  }
 
-  function renderItem (comment) {
-    const li = document.createElement('li')
-    li.className = 'guestbook-item'
+    const actions = document.createElement('div')
+    actions.className = 'guestbook-error-actions'
 
-    const initial = String(comment.user || '?').trim().charAt(0) || '?'
-    const name = comment.url
-      ? `<a href="${U.escapeHtml(comment.url)}" target="_blank" rel="noreferrer noopener">${U.escapeHtml(comment.user)}</a>`
-      : U.escapeHtml(comment.user)
-    const badge = U.isOwnerRole(comment.role) ? '<span class="guestbook-badge">站长</span>' : ''
+    if (reason !== manager.ERR.CONFIG) {
+      const retry = document.createElement('button')
+      retry.type = 'button'
+      retry.className = 'guestbook-retry'
+      retry.textContent = '重新加载'
+      retry.addEventListener('click', function () {
+        clearError()
+        showLoading()
+        giscus.reload()
+      })
+      actions.appendChild(retry)
+    }
 
-    li.innerHTML =
-      `<span class="guestbook-avatar" aria-hidden="true">${U.escapeHtml(initial)}</span>` +
-      '<div>' +
-        '<div class="guestbook-item-head">' +
-          `<span class="guestbook-name">${name}</span>` +
-          `<span class="guestbook-time">${U.escapeHtml(U.formatDateTime(comment.created_at).slice(0, 10))}</span>` +
-          badge +
-        '</div>' +
-        `<div class="guestbook-body">${U.formatBody(comment.body)}</div>` +
-      '</div>'
-    return li
-  }
+    const fallback = document.createElement('a')
+    fallback.className = 'guestbook-cta'
+    fallback.href = discussionsUrl()
+    fallback.target = '_blank'
+    fallback.rel = 'noreferrer noopener'
+    fallback.textContent = '去 GitHub 讨论'
+    actions.appendChild(fallback)
 
-  function showMessage (text) {
-    countEl.textContent = '留言加载失败'
-    listEl.innerHTML = ''
-    const li = document.createElement('li')
-    li.className = 'guestbook-message'
-    li.textContent = text
-    listEl.appendChild(li)
-    listEl.hidden = false
-    emptyEl.hidden = true
-    // 「去 GitHub 留言」链接保持可用,不隐藏
+    box.appendChild(text)
+    box.appendChild(actions)
+    mountEl.appendChild(box)
   }
 
   function renderTabs () {
@@ -76,8 +127,12 @@
       button.className = 'guestbook-tab'
       button.dataset.cat = category.id
       button.setAttribute('role', 'tab')
-      button.innerHTML = `${U.escapeHtml(category.name)}<span>${category.comments.length}</span>`
-      button.addEventListener('click', () => select(category.id))
+      button.setAttribute('aria-selected', 'false')
+      button.tabIndex = -1
+      button.textContent = category.name
+      button.addEventListener('click', function () {
+        select(category.id)
+      })
       tabsEl.appendChild(button)
     }
     tabsEl.hidden = false
@@ -95,20 +150,10 @@
       button.tabIndex = isActive ? 0 : -1
     }
 
-    if (category.issue && category.issue.url) linkEl.href = category.issue.url
+    const url = discussionUrl(category)
+    if (url) linkEl.href = url
 
-    if (!category.comments.length) {
-      listEl.innerHTML = ''
-      listEl.hidden = true
-      emptyEl.hidden = false
-    } else {
-      const fragment = document.createDocumentFragment()
-      for (const comment of category.comments) fragment.appendChild(renderItem(comment))
-      listEl.innerHTML = ''
-      listEl.appendChild(fragment)
-      listEl.hidden = false
-      emptyEl.hidden = true
-    }
+    if (giscus) giscus.setTerm(category.discussion)
 
     // 记住当前分类:刷新 / 分享链接后还停在同一页
     if (!silent) {
@@ -120,7 +165,7 @@
     }
   }
 
-  tabsEl.addEventListener('keydown', (event) => {
+  tabsEl.addEventListener('keydown', function (event) {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
     if (!categories.length) return
     event.preventDefault()
@@ -132,51 +177,58 @@
     if (button) button.focus()
   })
 
-  async function load () {
+  function readHash () {
+    const raw = String(window.location.hash || '').replace(/^#/, '').trim()
+    if (!raw) return ''
+    let value = raw
     try {
-      // GitHub Pages 的 CDN 默认给静态资源 10 分钟缓存,`_headers` 在那边不生效,
-      // 所以用时间戳绕开 CDN,再用 no-store 防止浏览器自身复用
-      const response = await fetch(`comments.json?t=${Date.now()}`, { cache: 'no-store' })
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-
-      const data = await response.json()
-      const view = U.normalizePayload(data)
-      categories = view.categories
-
-      renderMeta(view.total, view.updatedAt)
-
-      if (!categories.length) {
-        countEl.textContent = '暂无留言'
-        tabsEl.hidden = true
-        listEl.hidden = true
-        emptyEl.hidden = false
-        return
-      }
-
-      renderTabs()
-      const wanted = U.normalizeHash(window.location.hash)
-      const found = categories.some((item) => item.id === wanted)
-      select(found ? wanted : categories[0].id, true)
+      value = decodeURIComponent(raw)
     } catch (error) {
-      showMessage('没能读取到留言数据,可以直接去 GitHub 查看。')
-      console.warn('[guestbook] 加载 comments.json 失败', error)
+      value = raw
     }
+    return HASH_ALIAS[value] || value
   }
 
-  /* 滚动到留言板附近才开始请求,别拖慢首屏 */
-  let started = false
   function start () {
     if (started) return
     started = true
-    load()
+
+    if (!categories.length) {
+      countEl.textContent = '暂无留言分类'
+      tabsEl.hidden = true
+      statusEl.hidden = false
+      statusEl.textContent = '留言板还没有配置分类。'
+      return
+    }
+
+    showLoading()
+
+    giscus = manager.create(mountEl, config, {
+      onReady: function () {
+        clearError()
+        hideLoading()
+        countEl.textContent = '评论来自 GitHub Discussions'
+      },
+      onError: showError
+    })
+
+    renderTabs()
+
+    const wanted = readHash()
+    const found = categories.some((item) => item.id === wanted)
+    select(found ? wanted : categories[0].id, true)
   }
 
+  /* 滚动到留言板附近才初始化 Giscus,别拖慢首屏 */
   if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return
-      io.disconnect()
-      start()
-    }, { rootMargin: '300px 0px' })
+    const io = new IntersectionObserver(
+      function (entries) {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        io.disconnect()
+        start()
+      },
+      { rootMargin: '300px 0px' }
+    )
     io.observe(root)
   } else {
     start()
