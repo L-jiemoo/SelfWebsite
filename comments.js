@@ -40,6 +40,8 @@
       name: String(item.name || `分类 ${index + 1}`),
       discussion: Number(item.discussion) || 0
     }))
+    // 编号还没填的分类直接跳过,别让一个漏填拖垮整个留言板
+    .filter((item) => item.discussion > 0)
 
   let activeId = ''
   let giscus = null
@@ -203,7 +205,8 @@
 
     showLoading()
 
-    giscus = manager.create(mountEl, config, {
+    // 只把有效分类交给 Giscus,保证配置校验和 Tab 一致
+    giscus = manager.create(mountEl, Object.assign({}, config, { categories }), {
       onReady: function () {
         clearError()
         hideLoading()

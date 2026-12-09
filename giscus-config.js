@@ -20,6 +20,7 @@ window.GUESTBOOK_CONFIG = {
   categories: [
     { id: 'chat', name: '闲聊', discussion: 6 },
     { id: 'idea', name: '建议', discussion: 7 },
-    { id: 'tech', name: '技术讨论', discussion: 8 }
+    { id: 'tech', name: '技术讨论', discussion: 8 },
+    { id: 'blog', name: '个人博客', discussion: 9 }
   ]
 }
