@@ -43,6 +43,8 @@
     let ready = false
     let sentTerm = null
     let wantedTerm = null
+    let sentTheme = null
+    let wantedTheme = null
     let readyTimer = null
     let switchTimer = null
     let observer = null
@@ -53,21 +55,29 @@
       return iframe
     }
 
-    function postTerm (term) {
-      if (term == null) return
-      if (String(term) === String(sentTerm)) return
+    /* term / theme 合并成一次 setConfig;值没变就不发,避免无谓重载 */
+    function postConfig (term, theme) {
       const frame = resolveIframe()
       if (!frame || !frame.contentWindow) {
-        wantedTerm = term
+        if (term != null) wantedTerm = term
+        if (theme) wantedTheme = theme
         return
       }
-      sentTerm = term
+
+      const patch = {}
       // mapping="number" 时 giscus 查询用的是 setConfig.number;
       // term 一并带上,兼容可能存在的 specific/term 映射
-      frame.contentWindow.postMessage(
-        { giscus: { setConfig: { number: Number(term), term: String(term) } } },
-        ORIGIN
-      )
+      if (term != null && String(term) !== String(sentTerm)) {
+        patch.number = Number(term)
+        patch.term = String(term)
+        sentTerm = term
+      }
+      if (theme && theme !== sentTheme) {
+        patch.theme = theme
+        sentTheme = theme
+      }
+      if (!Object.keys(patch).length) return
+      frame.contentWindow.postMessage({ giscus: { setConfig: patch } }, ORIGIN)
     }
 
     function fail (reason) {
@@ -91,10 +101,12 @@
         readyTimer = null
       }
       onReady()
-      if (wantedTerm != null) {
+      if (wantedTerm != null || wantedTheme) {
         const term = wantedTerm
+        const theme = wantedTheme
         wantedTerm = null
-        postTerm(term)
+        wantedTheme = null
+        postConfig(term, theme)
       }
     }
 
@@ -110,11 +122,12 @@
       observer.observe(mountEl, { childList: true, subtree: true })
     }
 
-    function mount (term) {
+    function mount (term, theme) {
       if (destroyed) return
       if (script) {
         wantedTerm = term
-        if (ready) postTerm(term)
+        if (theme) wantedTheme = theme
+        if (ready) postConfig(term, theme)
         return
       }
       if (!isValidConfig(config)) {
@@ -122,6 +135,7 @@
         return
       }
 
+      const useTheme = theme || config.theme || 'transparent_dark'
       wantedTerm = term
       script = document.createElement('script')
       script.src = SCRIPT_SRC
@@ -137,7 +151,7 @@
       script.dataset.reactionsEnabled = '1'
       script.dataset.emitMetadata = '0'
       script.dataset.inputPosition = config.inputPosition || 'bottom'
-      script.dataset.theme = config.theme || 'transparent_dark'
+      script.dataset.theme = useTheme
       script.dataset.lang = config.lang || 'zh-CN'
       script.dataset.loading = 'lazy'
       script.onerror = function () {
@@ -149,6 +163,7 @@
       }
 
       sentTerm = term
+      sentTheme = useTheme
       mountEl.appendChild(script)
 
       readyTimer = setTimeout(function () {
@@ -158,20 +173,23 @@
 
     /* 切换分类:未初始化则初始化,已初始化则只更新 term。
        120ms 内的连续点击只发最后一次,避免闪到中间态。 */
-    function setTerm (term) {
+    function setTerm (term, theme) {
       if (destroyed) return
       if (!script) {
-        mount(term)
+        mount(term, theme)
         return
       }
       wantedTerm = term
+      if (theme) wantedTheme = theme
       if (!ready) return
       if (switchTimer) clearTimeout(switchTimer)
       switchTimer = setTimeout(function () {
         switchTimer = null
-        const next = wantedTerm
+        const nextTerm = wantedTerm
+        const nextTheme = wantedTheme
         wantedTerm = null
-        postTerm(next)
+        wantedTheme = null
+        postConfig(nextTerm, nextTheme)
       }, SWITCH_DELAY)
     }
 
@@ -196,13 +214,16 @@
       ready = false
       sentTerm = null
       wantedTerm = null
+      sentTheme = null
+      wantedTheme = null
     }
 
     function reload () {
       if (destroyed) return
-      const last = sentTerm != null ? sentTerm : wantedTerm
+      const lastTerm = sentTerm != null ? sentTerm : wantedTerm
+      const lastTheme = sentTheme || wantedTheme
       clearDom()
-      if (last != null) mount(last)
+      if (lastTerm != null) mount(lastTerm, lastTheme)
     }
 
     function destroy () {

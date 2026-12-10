@@ -1,0 +1,138 @@
+/* ============================================================
+   JieMoo.dev — Giscus 自定义主题(仅「个人博客」分类使用)
+   ------------------------------------------------------------
+   1. 配色沿用站点:背景透明、正文 #e6ebf6、强调色 #63f2d3
+   2. 评论正文超过 8 行自动截断并显示省略号,
+      想看全文点右上角「在 GitHub 讨论」
+   变量部分来自 giscus 官方 transparent_dark 主题(MIT)。
+   ============================================================ */
+
+main {
+  /* ---------- 语法高亮 ---------- */
+  --color-prettylights-syntax-comment: #8b93ac;
+  --color-prettylights-syntax-constant: #79c0ff;
+  --color-prettylights-syntax-entity: #9a8cff;
+  --color-prettylights-syntax-storage-modifier-import: #e6ebf6;
+  --color-prettylights-syntax-entity-tag: #63f2d3;
+  --color-prettylights-syntax-keyword: #ff7b72;
+  --color-prettylights-syntax-string: #a5d6ff;
+  --color-prettylights-syntax-variable: #ffb547;
+  --color-prettylights-syntax-brackethighlighter-unmatched: #f85149;
+  --color-prettylights-syntax-invalid-illegal-text: #f0f6fc;
+  --color-prettylights-syntax-invalid-illegal-bg: #8e1519;
+  --color-prettylights-syntax-carriage-return-text: #f0f6fc;
+  --color-prettylights-syntax-carriage-return-bg: #b62324;
+  --color-prettylights-syntax-string-regexp: #63f2d3;
+  --color-prettylights-syntax-markup-list: #f2cc60;
+  --color-prettylights-syntax-markup-heading: #1f6feb;
+  --color-prettylights-syntax-markup-italic: #e6ebf6;
+  --color-prettylights-syntax-markup-bold: #e6ebf6;
+  --color-prettylights-syntax-markup-deleted-text: #ffdcd7;
+  --color-prettylights-syntax-markup-deleted-bg: #67060c;
+  --color-prettylights-syntax-markup-inserted-text: #aff5b4;
+  --color-prettylights-syntax-markup-inserted-bg: #033a16;
+  --color-prettylights-syntax-markup-changed-text: #ffdfb6;
+  --color-prettylights-syntax-markup-changed-bg: #5a1e02;
+  --color-prettylights-syntax-markup-ignored-text: #e6ebf6;
+  --color-prettylights-syntax-markup-ignored-bg: #1158c7;
+  --color-prettylights-syntax-meta-diff-range: #9a8cff;
+  --color-prettylights-syntax-brackethighlighter-angle: #8b93ac;
+  --color-prettylights-syntax-sublimelinter-gutter-mark: #484f58;
+  --color-prettylights-syntax-constant-other-reference-link: #a5d6ff;
+
+  /* ---------- 按钮 ---------- */
+  --color-btn-text: #e6ebf6;
+  --color-btn-bg: rgba(16, 23, 49, 0.8);
+  --color-btn-border: rgba(130, 150, 210, 0.28);
+  --color-btn-shadow: 0 0 #0000;
+  --color-btn-inset-shadow: 0 0 #0000;
+  --color-btn-hover-bg: rgba(16, 23, 49, 0.6);
+  --color-btn-hover-border: rgba(130, 150, 210, 0.55);
+  --color-btn-active-bg: rgba(11, 17, 32, 0.8);
+  --color-btn-active-border: #8b93ac;
+  --color-btn-selected-bg: rgba(16, 23, 49, 0.6);
+  --color-btn-primary-text: #04120f;
+  --color-btn-primary-bg: #63f2d3;
+  --color-btn-primary-border: #63f2d3;
+  --color-btn-primary-shadow: 0 0 #0000;
+  --color-btn-primary-inset-shadow: 0 0 #0000;
+  --color-btn-primary-hover-bg: #4fe0c0;
+  --color-btn-primary-hover-border: #4fe0c0;
+  --color-btn-primary-selected-bg: #63f2d3;
+  --color-btn-primary-selected-shadow: 0 0 #0000;
+  --color-btn-primary-disabled-text: rgba(6, 8, 15, 0.5);
+  --color-btn-primary-disabled-bg: rgba(99, 242, 211, 0.5);
+  --color-btn-primary-disabled-border: #63f2d3;
+
+  /* ---------- 前景 / 背景 / 边框 ---------- */
+  --color-action-list-item-default-hover-bg: rgba(130, 150, 210, 0.12);
+  --color-segmented-control-bg: rgba(130, 150, 210, 0.1);
+  --color-segmented-control-button-bg: #0000;
+  --color-segmented-control-button-selected-border: rgba(130, 150, 210, 0.28);
+  --color-fg-default: #e6ebf6;
+  --color-fg-muted: #8b93ac;
+  --color-fg-subtle: #6d7590;
+  --color-canvas-default: #0000;
+  --color-canvas-overlay: rgba(11, 17, 32, 0.95);
+  --color-canvas-inset: #0000;
+  --color-canvas-subtle: #0000;
+  --color-border-default: rgba(130, 150, 210, 0.14);
+  --color-border-muted: rgba(130, 150, 210, 0.1);
+  --color-neutral-muted: rgba(130, 150, 210, 0.06);
+  --color-neutral-subtle: rgba(130, 150, 210, 0.1);
+  --color-accent-fg: #63f2d3;
+  --color-accent-emphasis: #63f2d3;
+  --color-accent-muted: rgba(99, 242, 211, 0.4);
+  --color-accent-subtle: rgba(99, 242, 211, 0.12);
+  --color-success-fg: #63f2d3;
+  --color-attention-fg: #ffb547;
+  --color-attention-muted: rgba(255, 181, 71, 0.4);
+  --color-attention-subtle: rgba(255, 181, 71, 0.15);
+  --color-danger-fg: #f85149;
+  --color-danger-muted: rgba(229, 83, 75, 0.4);
+  --color-danger-subtle: rgba(229, 83, 75, 0.1);
+  --color-primer-shadow-inset: 0 0 #0000;
+  --color-scale-gray-7: #101731;
+  --color-scale-blue-8: #0c2d6b;
+
+  /* ---------- 表情反应 ---------- */
+  --color-social-reaction-bg-hover: var(--color-scale-gray-7);
+  --color-social-reaction-bg-reacted-hover: var(--color-scale-blue-8);
+}
+
+/* 加载动画与首页背景沿用官方深色资源 */
+main .pagination-loader-container {
+  background-image: url(https://github.com/images/modules/pulls/progressive-disclosure-line-dark.svg);
+}
+
+.gsc-pagination-button {
+  background-color: var(--color-btn-bg);
+}
+
+.gsc-homepage-bg {
+  background: linear-gradient(135deg, #05485c, #032e58, #2f0154);
+}
+
+/* ============================================================
+   长评论折叠:超过 8 行截断并显示省略号
+   短评论不受影响;想看全文点页面右上角「在 GitHub 讨论」
+   改行数直接改这里的 8
+   ============================================================ */
+.markdown-body,
+[class*='markdown-body'],
+.gsc-comment-content {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  line-clamp: 8;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* 引用块 / 表格这类块级内容在截断下不要撑破宽度 */
+.markdown-body table,
+.gsc-comment-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}

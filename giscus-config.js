@@ -42,7 +42,9 @@ window.GUESTBOOK_CONFIG = {
       id: 'blog',
       name: '个人博客',
       discussion: 9,
-      desc: 'Share some articles I wrote.'
+      desc: 'Share some articles I wrote.',
+      // 该分类单独使用自定义主题:长评论截断到 8 行,点「在 GitHub 讨论」看全文
+      theme: 'https://jiemoo.dpdns.org/giscus-theme.css?v=20261210'
     }
   ]
 }

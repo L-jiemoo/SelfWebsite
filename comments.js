@@ -40,7 +40,8 @@
       id: String(item.id),
       name: String(item.name || `分类 ${index + 1}`),
       discussion: Number(item.discussion) || 0,
-      desc: String(item.desc || '')
+      desc: String(item.desc || ''),
+      theme: String(item.theme || '')
     }))
     // 编号还没填的分类直接跳过,别让一个漏填拖垮整个留言板
     .filter((item) => item.discussion > 0)
@@ -167,7 +168,7 @@
       }
     }
 
-    if (giscus) giscus.setTerm(category.discussion)
+    if (giscus) giscus.setTerm(category.discussion, category.theme || config.theme)
 
     // 记住当前分类:刷新 / 分享链接后还停在同一页
     if (!silent) {
